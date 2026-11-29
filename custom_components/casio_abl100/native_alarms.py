@@ -45,15 +45,28 @@ def _usable(entry):
     return source == proxy.mac_address and flags & required == required
 
 
-def select_proxy(hass, device):
+class NativeProxyNotReady(ValueError):
+    """No unambiguous, available native route to bind yet."""
+
+    def __init__(self, message, *, source=None):
+        super().__init__(message)
+        self.source = source
+
+
+def select_proxy(hass, device, *, expected_source=None):
     """Exact source selection; cold start permits one unambiguous proxy only.
 
     Non-ESPHome devices retain Bleak. A source matching a known but unavailable
     ESPHome entry fails closed instead of being handed to another scanner.
+    Only passive binding may supply an already pinned expected_source.
     """
     entries = hass.config_entries.async_entries('esphome')
     details = getattr(device, 'details', None)
-    source = details.get('source') if isinstance(details, dict) else None
+    source = expected_source
+    if source is None:
+        source = details.get('source') if isinstance(details, dict) else None
+        if source is None and device is not None and (not isinstance(details, dict) or details):
+            return None  # A non-remote Bleak device with backend metadata.
     if source is not None:
         matches = [
             entry
@@ -77,15 +90,17 @@ def select_proxy(hass, device):
                     factory = factory.func
                 if factory is not ESPHomeClient:
                     return None  # Positively identified non-ESPHome scanner.
-            raise ValueError('Selected native source unavailable')
-        if len(matches) != 1 or not _usable(matches[0]):
-            raise ValueError('Selected native proxy unavailable')
+            raise NativeProxyNotReady('Selected native source unavailable', source=source)
+        if len(matches) > 1:
+            raise ValueError('Selected native source ambiguous')
+        if not _usable(matches[0]):
+            raise NativeProxyNotReady('Selected native proxy unavailable', source=source)
         return matches[0]
-    if device is not None and (not isinstance(details, dict) or details):
-        return None  # A non-remote Bleak device with backend metadata.
     candidates = [entry for entry in entries if _usable(entry)]
-    if len(candidates) != 1:
-        raise ValueError('Native proxy selection ambiguous or unavailable')
+    if len(candidates) > 1:
+        raise ValueError('Native proxy selection ambiguous')
+    if not candidates:
+        raise NativeProxyNotReady('Native proxy unavailable')
     return candidates[0]
 
 

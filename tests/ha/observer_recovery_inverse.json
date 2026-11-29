@@ -1,0 +1,150 @@
+{
+  "auto_read.py": {
+    "baseline_sha256": "f425dad3e0ea28f41de65e5b939447318b12d22262e684c57e18cb0b9e3e32d0",
+    "hunks": [
+      [
+        6,
+        8,
+        "9dbf9387b99059acb331b4d208ee86fad29842beb204a34add2875f164f9f45c",
+        ""
+      ],
+      [
+        9,
+        10,
+        "65b3e176f1c0da5963e0572652abac892cd42d127e87217fae747c7ae7b83e3b",
+        "from aioesphomeapi.api_pb2 import BluetoothLERawAdvertisementsResponse\n"
+      ],
+      [
+        11,
+        12,
+        "67cd4afb80a4d96b7bedabf976af4ac9eb6568de38f5c79fd838b82d70e15108",
+        ""
+      ],
+      [
+        13,
+        14,
+        "72845fd9f963e759398de6d871441386b04527546b62cc643c66e4c36503c64d",
+        ""
+      ],
+      [
+        15,
+        16,
+        "84319928a475acd3da320eb6dbb21767520eac49285136acde668736d606dc00",
+        "from .native_alarms import select_proxy, _usable\nfrom homeassistant.components import bluetooth\nfrom homeassistant.core import callback\nfrom homeassistant.helpers.event import async_track_time_interval\n"
+      ],
+      [
+        53,
+        54,
+        "012728cfdb2358a35754bea45438f6e8d5fc14fb45ffeff936ce847c68a83f64",
+        ""
+      ],
+      [
+        143,
+        149,
+        "f811daa6284fa278ac02193533d67c23ad6c7b191a7a57f715eccef428b1fca8",
+        "                device = bluetooth.async_ble_device_from_address(self.hass, self.session.address, connectable=True)\n                name = (device.name or '').rstrip('\\x00 \\t\\r\\n') if device is not None else ''\n                if device is not None and (device.address.upper() != self.session.address or name not in _NAMES):\n                    raise ValueError('Unverified watch model')\n                self._proxy_entry = select_proxy(self.hass, device)\n                if self._proxy_entry is None:\n                    raise ValueError('Native automatic source required')\n                self._source = self._proxy_entry.runtime_data.bluetooth_device.mac_address\n                self._bind_raw(self._proxy_entry)\n"
+      ],
+      [
+        195,
+        213,
+        "f10a9caa72c569bc1c062e0753e4836753e76adba854726118cf6945e12596c0",
+        ""
+      ],
+      [
+        215,
+        216,
+        "8d6e361a8673cd94c4e188fdf9bb249ac293a2ea516e9b54347745a9ce4b1cb0",
+        "            raise ValueError('Native automatic source unavailable')\n"
+      ],
+      [
+        219,
+        220,
+        "1e609bb7397b870fb1ac92f09e55e8847f92de6d8f1adde0b0c68501debb48f0",
+        "            raise ValueError('Native automatic source changed')\n"
+      ],
+      [
+        221,
+        225,
+        "ecc553316af36be6767cd981698fc266e5248795ebd05db1be029442ccea5e0b",
+        "        connection = client._get_connection()\n"
+      ],
+      [
+        240,
+        241,
+        "cb2d68b6851042a9e25be74b97cd01299e72fac0267163fd85b2d74ef5e9dd24",
+        ""
+      ],
+      [
+        263,
+        265,
+        "680ccfab03b714a6fffbddfbae4f929195114a5d3d2e563600b69ec5b63ac070",
+        ""
+      ],
+      [
+        266,
+        275,
+        "028ca628465fbec736b51445d2211d59f2b5e744f858a88adbace2a9b0e142a2",
+        ""
+      ],
+      [
+        276,
+        278,
+        "5d00d078d1b3fff095cac6f1dbae33485450d1bdd741697b70820c93dcd2d9ab",
+        ""
+      ],
+      [
+        279,
+        279,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "            # Passive maintenance cannot request a read or change selected source.\n"
+      ],
+      [
+        280,
+        289,
+        "86a35743b537121ee6ffbe0d63f270e4dcb52c11d76a32c2114dbb964d7ffbc6",
+        ""
+      ]
+    ]
+  },
+  "native_alarms.py": {
+    "baseline_sha256": "d1663a47bd7fd7619d512065938e8b598d0babf0e4a2410d919742450197468d",
+    "hunks": [
+      [
+        47,
+        56,
+        "20ac20750815e010b9ba1c8e87e6ae120ca87c63214fd15c4fb2c1db3a66e1af",
+        "def select_proxy(hass, device):\n"
+      ],
+      [
+        60,
+        61,
+        "a04c0c01ad0eff14a2dec58acd4e3d9ab8ab5697bf55f88ed53760042fc54518",
+        ""
+      ],
+      [
+        64,
+        69,
+        "34afaf676df7bf7e83765ff50410fdbe0c175469e0fc19ad463f03dd509c2b6a",
+        "    source = details.get('source') if isinstance(details, dict) else None\n"
+      ],
+      [
+        92,
+        97,
+        "25c223b8d3e115d0bd45126615ea7c10dbf5b22c511dc6c8626090dd7d5b5f52",
+        "            raise ValueError('Selected native source unavailable')\n        if len(matches) != 1 or not _usable(matches[0]):\n            raise ValueError('Selected native proxy unavailable')\n"
+      ],
+      [
+        98,
+        98,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "    if device is not None and (not isinstance(details, dict) or details):\n        return None  # A non-remote Bleak device with backend metadata.\n"
+      ],
+      [
+        99,
+        103,
+        "442469ae58210b3fc79430cc724b9d0c7eb1231142ad72205aeb40f86c226b73",
+        "    if len(candidates) != 1:\n        raise ValueError('Native proxy selection ambiguous or unavailable')\n"
+      ]
+    ]
+  }
+}

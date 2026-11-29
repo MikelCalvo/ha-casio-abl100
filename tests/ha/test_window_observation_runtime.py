@@ -296,6 +296,53 @@ async def test_failed_unload_resumes_passive_coverage_without_cached_capture(pro
     assert (await summary(p))['raw_record_count'] == 2 and not p.wire.calls
 
 
+async def test_passive_reattach_retries_without_a_clock_fault(producer):
+    p = producer
+    reader = await observe(p)
+    p.wire.raw()
+    replacement = ProducerWire()
+    p.api.wire = replacement
+    try:
+        with patch.object(replacement, 'add_message_callback', side_effect=RuntimeError('temporary attach fault')):
+            reader._maintain_raw(None)
+        value = await summary(p)
+        assert not value['bound'] and not value['clock_fault']
+        reader._maintain_raw(None)
+        replacement.raw()
+        value = await summary(p)
+        assert value['bound'] and value['raw_record_count'] == 2
+        assert not p.wire.calls and not replacement.calls
+    finally:
+        await reader.stop()
+        p.api.wire = p.wire
+
+
+async def test_passive_resume_covers_first_packet_on_rebound_generation(producer):
+    from custom_components.casio_abl100 import async_unload_entry
+    p = producer
+    reader = await observe(p)
+    p.wire.raw()
+    replacement = ProducerWire()
+
+    async def fail(*args):
+        p.api.wire = replacement
+        reader._maintain_raw(None)
+        replacement.raw()
+        assert reader.window_observation()['raw_record_count'] == 1
+        return False
+
+    try:
+        with patch.object(p.hass.config_entries, 'async_unload_platforms', side_effect=fail):
+            assert not await async_unload_entry(p.hass, p.watch)
+        replacement.raw()
+        value = await summary(p)
+        assert value['bound'] and value['raw_record_count'] == 2
+        assert not p.wire.calls and not replacement.calls
+    finally:
+        await reader.stop()
+        p.api.wire = p.wire
+
+
 @pytest.mark.parametrize('terminal', ['unload', 'stop', 'explicit_stop'])
 async def test_terminal_detaches_only_own_binding_and_prevents_late_capture(producer, terminal):
     from homeassistant.const import EVENT_HOMEASSISTANT_STOP

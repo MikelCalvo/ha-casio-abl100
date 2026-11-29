@@ -4,15 +4,16 @@ from datetime import datetime, timedelta, timezone
 import logging
 import math
 
-from bluetooth_data_tools import monotonic_time_coarse, parse_advertisement_data_bytes
+from aioesphomeapi import APIConnectionError
 from aioesphomeapi.api_pb2 import BluetoothLERawAdvertisementsResponse
-from homeassistant.config_entries import ConfigEntryState
-from homeassistant.exceptions import ConfigEntryError
-
-from .native_alarms import select_proxy, _usable
+from bluetooth_data_tools import monotonic_time_coarse, parse_advertisement_data_bytes
 from homeassistant.components import bluetooth
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
+from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.event import async_track_time_interval
+
+from .native_alarms import NativeProxyNotReady, _usable, select_proxy
 
 _LOGGER = logging.getLogger(__name__)
 QUIET_GAP = 30.0
@@ -50,6 +51,7 @@ class AutoStepReader:
         self._cancel_timer = None
         self._cancel_disconnect = None
         self._raw_binding = None
+        self._raw_started = False
         self._proxy_entry = None
         self._source = None
         self._pending_admission = None
@@ -139,15 +141,12 @@ class AutoStepReader:
             return
         try:
             if self.mode in ('all', 'retained', 'observe'):
-                device = bluetooth.async_ble_device_from_address(self.hass, self.session.address, connectable=True)
-                name = (device.name or '').rstrip('\x00 \t\r\n') if device is not None else ''
-                if device is not None and (device.address.upper() != self.session.address or name not in _NAMES):
-                    raise ValueError('Unverified watch model')
-                self._proxy_entry = select_proxy(self.hass, device)
-                if self._proxy_entry is None:
-                    raise ValueError('Native automatic source required')
-                self._source = self._proxy_entry.runtime_data.bluetooth_device.mac_address
-                self._bind_raw(self._proxy_entry)
+                try:
+                    self._select_raw()
+                    self._bind_raw(self._proxy_entry)
+                except NativeProxyNotReady:
+                    self._detach_raw()
+                    _LOGGER.debug('Waiting for the native observer source')
                 self._cancel_timer = async_track_time_interval(
                     self.hass, self._maintain_raw, timedelta(seconds=1),
                 )
@@ -194,15 +193,36 @@ class AutoStepReader:
                 except (Exception, asyncio.CancelledError):
                     _LOGGER.warning('Automatic watch observer cleanup failed')
 
+    def _select_raw(self):
+        device = None
+        if self._source is None:
+            device = bluetooth.async_ble_device_from_address(self.hass, self.session.address, connectable=True)
+            name = (device.name or '').rstrip('\x00 \t\r\n') if device is not None else ''
+            if device is not None and (device.address.upper() != self.session.address or name not in _NAMES):
+                raise ValueError('Unverified watch model')
+        try:
+            proxy = select_proxy(self.hass, device, expected_source=self._source)
+        except NativeProxyNotReady as exc:
+            if self._source is None:
+                self._source = exc.source
+            raise
+        if proxy is None:
+            raise ValueError('Native automatic source required')
+        self._proxy_entry = proxy
+        self._source = proxy.runtime_data.bluetooth_device.mac_address
+
     def _bind_raw(self, proxy_entry):
         if not _usable(proxy_entry):
-            raise ValueError('Native automatic source unavailable')
+            raise NativeProxyNotReady('Native automatic source unavailable', source=self._source)
         runtime = proxy_entry.runtime_data
         proxy = runtime.bluetooth_device
         if proxy.mac_address != self._source:
-            raise ValueError('Native automatic source changed')
+            raise NativeProxyNotReady('Native automatic source changed', source=self._source)
         client = runtime.client
-        connection = client._get_connection()
+        try:
+            connection = client._get_connection()
+        except APIConnectionError:
+            raise NativeProxyNotReady('Native automatic client unavailable') from None
         callbacks = runtime.disconnect_callbacks
         binding = self._raw_binding = (runtime, client, connection, proxy, callbacks)
         def raw(message):
@@ -218,6 +238,7 @@ class AutoStepReader:
                     self._detach_raw()
             callbacks.add(disconnected)
             self._cancel_disconnect = lambda: callbacks.discard(disconnected)
+            self._raw_started = True
             self._begin_window_coverage()
         except BaseException:
             self._detach_raw()
@@ -240,11 +261,32 @@ class AutoStepReader:
         if self._stopped or self._faulted or self._raw_valid():
             return
         self._detach_raw()
+        if self._suspended and self.mode != 'observe':
+            return
         try:
+            if self._proxy_entry is None:
+                self._select_raw()
+            if not self._raw_started and self.mode != 'observe':
+                # A late initial bind has the same suppression barrier as startup.
+                cached = bluetooth.async_last_service_info(self.hass, self.session.address, connectable=True)
+                if cached is not None:
+                    self._observe(cached, allow_request=False)
+                if self._faulted:
+                    return
             self._bind_raw(self._proxy_entry)
-        except (Exception, asyncio.CancelledError):
-            # Passive maintenance cannot request a read or change selected source.
+        except NativeProxyNotReady:
             self._detach_raw()
+        except (Exception, asyncio.CancelledError):
+            self._detach_raw()
+            if self.mode == 'observe' and self._raw_started:
+                # Preserve the receive-only mode's existing same-proxy recovery.
+                return
+            # A callback-registration or validation fault is not proxy startup.
+            self._faulted = True
+            if self._cancel_timer is not None:
+                cancel, self._cancel_timer = self._cancel_timer, None
+                cancel()
+            _LOGGER.warning('Automatic watch observer stopped after an unexpected error')
 
     @callback
     def _raw_advertisement(self, message):

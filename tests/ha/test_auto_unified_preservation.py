@@ -586,9 +586,30 @@ HISTORY_INVERSE = {'sensor.py': {'baseline_sha256': '526de558230d0f7ece094859476
                                 '            self._groups = {**self._groups, group: encoded}\n']]}}
 
 
+def observer_recovery_source(name):
+    """Invert only the recovery delta; all historical pins still apply."""
+    source = (ROOT / name).read_text()
+    oracle = json.loads(Path(__file__).with_name('observer_recovery_inverse.json').read_text()).get(name)
+    if oracle is not None:
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256'], name
+    return source
+
+
+def test_observer_recovery_inverse_restores_exact_18faac1():
+    oracle = json.loads(Path(__file__).with_name('observer_recovery_inverse.json').read_text())
+    assert set(oracle) == {'auto_read.py', 'native_alarms.py'}
+    for name in oracle:
+        observer_recovery_source(name)
+
+
 def window_capture_source(name):
     """Restore byte-exact e9a3855 before any historical inverse."""
-    source = (ROOT / name).read_text()
+    source = observer_recovery_source(name)
     oracle = json.loads(Path(__file__).with_name('window_capture_inverse.json').read_text()).get(name)
     if oracle is not None:
         lines = source.splitlines(keepends=True)
