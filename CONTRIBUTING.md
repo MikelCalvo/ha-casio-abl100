@@ -6,6 +6,10 @@
 
 Include the integration commit, Home Assistant and ESPHome versions, the proxy type and connection mode, what you did, and what Home Assistant and the watch each reported. For a failed read, the per-group result and cleanup result are more useful than just `ERR`. Share only redacted diagnostics. Keep Bluetooth addresses, tokens, raw captures and entity-registry exports out of issues and patches. The default local dashboard filenames are ignored by Git; still check every staged file before committing.
 
+## Submitting a change
+
+Fork the repository and create a branch from `main`. Keep the change focused, run the relevant tests below, and open a pull request against `main`. Describe what changed and which checks you ran. If you also tested with a watch, include the model and proxy setup without sharing device identifiers.
+
 ## Tests
 
 Use an isolated Python 3.14 environment. The reference setup is Home Assistant `2026.10.4`, `pytest-homeassistant-custom-component==0.13.375`, pytest `9.0.3` and aioesphomeapi `46.6.0`. Install the dependencies in the virtual environment, not on a running Home Assistant host:
