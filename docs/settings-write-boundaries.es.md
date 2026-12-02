@@ -10,10 +10,12 @@ Valida el paquete completo, tipos y valores antes de aceptar incluso una operaci
 
 El módulo puro no envía BLE ni usa observaciones restauradas. Para el autoajuste los [controles nativos](auto-time-setting.md) añaden una operación explícita sobre la conexión existente, primera lectura del enlace, barrera duradera y reconciliación solo en un enlace sucesor acreditado. Los límites numéricos de zonas son los del byte, no una lista de zonas/reglas admitidas por el reloj.
 
-Continúan bloqueados:
+Los [controles de hora](clock-controls.md) permiten elegir zonas compatibles, poner en hora el reloj principal de forma explícita y cambiar 12/24 h sin tocar otros ajustes básicos. Estos controles no habilitan escrituras periódicas.
 
-- **Hora actual/sincronización:** no tenemos una lectura validada de ninguno de los dos relojes en marcha para verificar el resultado. Conectar o consultar nunca ajusta la hora como efecto secundario.
-- **12/24 h, tono y luz:** hay dos variantes SET13 de diferente longitud, frente a GET13 de 12 bytes. No se rellenan campos desconocidos con ceros.
+Continúan fuera de alcance:
+
+- **Leer la hora en marcha:** no hay una lectura validada de ninguno de los dos relojes. Conectar o consultar no pone el reloj en hora.
+- **Cambiar tono de botones, luz o ahorro de energía:** el control de formato no modifica esos campos.
 - **Temporizador:** faltan la correspondencia de cero/60 minutos, el estado de cuenta atrás y la conservación de la cola desconocida.
 
-Las fuentes exactas, APIs y pruebas sintéticas se describen en [settings-write-boundaries.md](settings-write-boundaries.md). No se ha probado ni modificado físicamente ninguno de estos ajustes nuevos.
+Las fuentes exactas, APIs y pruebas sintéticas se describen en [settings-write-boundaries.md](settings-write-boundaries.md). La [validación](validation.md) distingue lo observado en hardware de las pruebas sintéticas.

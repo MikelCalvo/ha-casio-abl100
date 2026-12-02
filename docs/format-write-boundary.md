@@ -1,6 +1,6 @@
 # ABL-100WE format-only preparation
 
-`format_write.py` remains a pure planner with byte-identical accepted implementation. The offline source candidate now consumes it through the explicit native `time_format_setting` selector and existing retained owner/journal; see [compact clock controls](clock-controls.md). This candidate has not been installed or physically tested. The pure module itself performs no IO.
+`format_write.py` is a pure planner and performs no I/O. The native `time_format_setting` selector uses it through the connected owner and journal; see [clock controls](clock-controls.md). A configuration readback is not a physical 12/24-hour display check.
 
 ## Proven representation
 
@@ -20,4 +20,4 @@ A plan is neither a fresh-read witness nor write authority. `verified` means com
 
 `tests/protocol/test_format_write_contract.py` uses invented nonzero opaque-byte buffers. It tests both transitions, immutable copies, no-op intent masks, strict envelopes/types, whole-buffer comparison and forged-plan rejection. Initial RED is the explicit absent-API assertion; subsequent semantic tests are coverage, not fifty-seven independently observed physical failures. Runtime and physical acceptance remain separate.
 
-The source candidate adds two named-zone selectors and one format selector. This is offline implementation, not installed controls or physical validation; secondary display/DST effects remain untested.
+The tests exercise the planner, not the physical display. Device-specific limits are in [validation](validation.md).

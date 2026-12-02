@@ -8,3 +8,11 @@ __pycache__/
 evidence/
 *.log
 secrets.yaml
+
+# Local HA exports and dashboard output (keep synthetic examples tracked).
+/.storage/
+/registry.json
+/dashboard.yaml
+/dashboard.json
+*.pcap
+*.pcapng

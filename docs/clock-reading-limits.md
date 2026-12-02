@@ -3,10 +3,9 @@
 ## Current conclusion
 
 **No validated GET/decoder contract has been established for the ABL-100WE's
-running primary or secondary clock.** The latest physical trial read only alarm
-settings and SIG. No time/zone query was sent, and no clock entity is implemented.
+running primary or secondary clock.** The integration can read zone/DST configuration and can explicitly set primary time on supported paths. Neither operation reads the running clock back.
 
-The available references support a narrower **zone/DST configuration** proposal:
+The supported configuration reads are:
 
 | Request bytes | Source-supported response | Meaning and limitation |
 | --- | --- | --- |
@@ -21,10 +20,7 @@ prove DST is currently active; the rule is not a boolean. Unknown bytes remain
 unknown. Offset/rule values do not uniquely identify an IANA timezone, and the
 active DST state of the secondary clock is not established.
 
-These requests and lengths are source/historical-traffic evidence, **not physical
-GET-only acceptance on this pilot**. Historical app sessions also contained SET
-commands, so success of the full app does not prove a read-only subset or justify
-copying its initialization sequence.
+Zone configuration was received in an [earlier manual read](validation.md#historical-installed-joint-read--2026-10-18), without individual visual comparison. Historical app sessions that included SET are a separate source of protocol evidence, not proof of a running-clock read or reason to copy app initialization.
 
 ## Misleading names and unsafe assumptions
 
@@ -43,18 +39,9 @@ copying its initialization sequence.
 - Generic initialization, time-setting facades and even AppInfo/scratchpad
   helpers can cause automatic SET writes. They are outside this read-only scope.
 
-## Bounded future direction, not enabled work
+## Native read boundary
 
-If pursued in a later coordinated increment, reuse the existing HA-owned
-transport and watch lock. Validate `1D00`, then `1E00`, then `1E01`, with strict
-opcode/length/index handling, errors, cancellation and cleanup. Publish only
-configuration actually decoded, with its own timestamp and freshness. Do not
-construct a second client, send speculative clock queries, synchronize time,
-change zones, initialize scratchpad or infer missing values from the host.
-
-Reading both physical clocks remains an open research boundary, not a feature
-that can honestly be replaced by a host-derived clock. No such implementation or
-hardware trial is started by this note.
+The [zone reader](native-zones.md) reuses the Home Assistant transport and checks each response's opcode, length and slot. It publishes only decoded configuration with its own timestamp and freshness. It sends no time or zone changes. Reading either running clock remains an open question; deriving a display from Home Assistant's clock would not answer it.
 
 ## References and provenance limits
 

@@ -5,7 +5,7 @@
 `custom_components/casio_abl100/settings.py` contains **pure decoders only** for
 source-backed ABL-100WE configuration responses. It does not send requests,
 connect, initialize, synchronize, change settings, publish entities or schedule
-reads. This is a prerequisite for read expansion, not a completed HA feature.
+reads. The [unified reader](native-unified-sync.md) uses these decoders; this document covers only their pure input and output contract.
 All tests use explicitly synthetic source-derived buffers, never watch captures.
 
 Field meanings come from reference decoder/writer bodies. Exact response lengths

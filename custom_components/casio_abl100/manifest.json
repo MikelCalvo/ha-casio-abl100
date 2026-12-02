@@ -1,13 +1,14 @@
 {
   "domain": "casio_abl100",
   "name": "Casio ABL-100WE",
-  "version": "0.1.0",
-  "documentation": "https://github.com/MikelCalvo/ha-casio-abl100",
-  "issue_tracker": "https://github.com/MikelCalvo/ha-casio-abl100/issues",
+  "bluetooth": [],
+  "categories": ["health_wellbeing"],
   "codeowners": ["@MikelCalvo"],
   "config_flow": true,
   "dependencies": ["bluetooth"],
-  "requirements": [],
+  "documentation": "https://github.com/MikelCalvo/ha-casio-abl100",
   "iot_class": "local_push",
-  "bluetooth": []
+  "issue_tracker": "https://github.com/MikelCalvo/ha-casio-abl100/issues",
+  "requirements": [],
+  "version": "0.1.0"
 }

@@ -26,12 +26,12 @@ Malformed input raises instead of producing a result. A structurally valid diffe
 
 | Requested improvement | Concrete missing evidence |
 | --- | --- |
-| Set running time / synchronize from HA | No established GET/readback for either running clock. The generic time setter also prepares DST/zone data. No fabricated clock sample or implicit time write. |
-| 12/24 h, key tone, light duration, power saving | ABL GET13 is 12 bytes; historical SET13 has both 12-byte and 17-byte variants. The generic writer allocates a fresh buffer, so padding/truncating would guess opaque values. Short/long light labels also avoid conflicting seconds labels. |
+| Running-clock readback or periodic synchronization | Neither clock has a validated GET/readback. The [explicit primary-time actions](clock-controls.md) are bounded and do not run on connect, reload or a schedule. |
+| Key tone, light duration, power saving | No native writer is exposed. The [format-only control](format-write-boundary.md) has its own preserved 12-byte plan; it does not change these fields. |
 | Timer setting | GET18 is 15 bytes, generic SET18 is seven. Opaque tail, running/reset state and encoded zero versus the manual's 60-minute setting are unresolved. |
-| Automatic-adjustment and zone/DST HA controls | Pure clone transforms exist here, but fresh native RMW, durable uncertainty safety, UI ownership and physical effects are not yet established. Unknown current auto-adjustment enable state is not silently changed. |
+| Arbitrary zones or independent DST flags | The [native selectors](clock-controls.md) expose a small set of profiles; the pure encoding ranges are not product choices. Unknown auto-adjustment values are not silently changed. |
 
-There is no generic opcode service, keepalive, application END, reset or pairing route. A failed or uncertain future SET must never be replayed automatically.
+There is no generic opcode service, keepalive, application END, reset or pairing route. An uncertain SET must never be replayed automatically.
 
 ## Source provenance
 
@@ -45,4 +45,4 @@ See [settings-read-contract.md](settings-read-contract.md) for the independent G
 
 ## Verification
 
-`tests/protocol/test_settings_write_contract.py` exercises literal nonzero opaque-byte vectors, signed quarters, sparse edits, no-op validation, unknown baseline refusal, strict numeric/boolean types, immutable copies and whole-buffer comparison. API absence and semantic no-op-scaffold failures were retained separately before implementation. Parameterized cases are synthetic coverage, not independent physical outcomes. No installation, BLE request or new native writer is enabled by this document or module.
+`tests/protocol/test_settings_write_contract.py` exercises literal nonzero opaque-byte vectors, signed quarters, sparse edits, no-op validation, unknown baseline refusal, strict numeric/boolean types, immutable copies and whole-buffer comparison. API absence and semantic no-op-scaffold failures were retained separately before implementation. Parameterized cases are synthetic coverage, not independent physical outcomes. The planner tests do not establish physical acceptance of the native controls.

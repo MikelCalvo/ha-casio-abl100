@@ -1,4 +1,4 @@
-# Retained interactive failure diagnostics (offline candidate)
+# Retained interactive failure diagnostics
 
 The existing authenticated Home Assistant config-entry diagnostics download gains
 one additive `interactive_failure` object. The five steps fields retain their
@@ -66,5 +66,4 @@ fault, particularly for cancellation or an error replaced within a dependency.
 Offline tests exercise the actual diagnostics function and unchanged root's
 retention with synthetic lookup failure. They establish observation/privacy
 behavior only, not a physical failure diagnosis. **No BLE cause/fix established.**
-No live access, new CNCT request, GET/SET, install, reload, options/listener change,
-or device gesture was performed or authorized by this candidate.
+Downloading these diagnostics does not connect to the watch or change its settings.

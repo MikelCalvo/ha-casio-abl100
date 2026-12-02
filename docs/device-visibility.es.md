@@ -1,4 +1,4 @@
-# Qué se puede simplificar sin cambiar las entidades del Casio
+# Ficha del Casio: entidades, visibilidad y automatizaciones
 
 **En Home Assistant 2026.10.4, la ficha nativa muestra las 50 entidades del Casio si todas están habilitadas.** La opción **Visible** no quita una fila de la ficha: la deja en su tarjeta con la indicación «oculta». **Configuración** y **Diagnóstico** son tarjetas visibles, no secciones plegadas para guardar controles menos usados. La cuenta de entidades también incluye las filas ocultas.[1][2]
 
@@ -19,6 +19,7 @@ Home Assistant conserva los IDs, nombres personalizados, etiquetas, categorías 
 
 - Esta versión no cambia los valores de visibilidad ni habilitación. `entity_registry_visible_default=False` solo se aplicaría al crear una fila; no volvería a ocultar una entidad que el usuario haya hecho visible. Una tarjeta Lovelace con un `entity_id` explícito puede seguir mostrando su estado.[3][4]
 - **Configuración y Diagnóstico pueden cambiar los destinos indirectos.** Las acciones que solo expanden entidades principales excluyen esas categorías al resolver un dispositivo, área o planta, también si se llega a ellos por una etiqueta. Una etiqueta aplicada directamente a una entidad visible no tiene ese filtro de categoría. Las acciones dirigidas a un `entity_id` explícito siguen funcionando si la entidad está habilitada y disponible. Revisa las automatizaciones que dependan de destinos indirectos para una entidad que cambió de tarjeta; usa su ID si la acción debe seguir llegando a ella.[5]
+- **La categoría también puede afectar a la exposición predeterminada a asistentes de voz.** Home Assistant distingue esa decisión automática de la exposición que hayas configurado expresamente por entidad. Si usas un asistente, revisa qué entidades Casio están expuestas después de actualizar.[6]
 - Ocultar una entidad también cambia la expansión indirecta, sin quitar la fila de la ficha. Si ya cambiaste **Visible** y quieres deshacer ese cambio, abre **Ajustes → Dispositivos y servicios → Entidades**, selecciona esa entidad por su ID y restaura solo la opción **Visible** a su valor anterior. No toques **Habilitada** ni uses «Restablecer IDs de entidad».
 
 ## Verificación
@@ -34,3 +35,4 @@ Se usaron Core `2026.10.4` y la lógica de la ficha y las filas Lovelace del fro
 [3] https://github.com/home-assistant/frontend/blob/901c0a61ad44c7f52f50a986f6b5a81371f97a0a/src/panels/lovelace/components/hui-generic-entity-row.ts — Frontend: resolución explícita de una entidad Lovelace
 [4] https://github.com/home-assistant/core/blob/2026.10.4/homeassistant/helpers/entity_registry.py — Core: alta y reutilización de filas del registro
 [5] https://github.com/home-assistant/core/blob/2026.10.4/homeassistant/helpers/target.py — Core: resolución de destinos indirectos
+[6] https://github.com/home-assistant/core/blob/2026.10.4/homeassistant/components/homeassistant/exposed_entities.py — Core: exposición predeterminada y explícita a asistentes de voz

@@ -38,7 +38,7 @@ La captura reutiliza un callback local de la conexión ESPHome existente: no añ
 
 ## Límite de aceptación
 
-Hay que distinguir cuatro resultados: **anuncio visto**, **intento de conexión admitido**, **grupo leído** y **hora del reloj corregida**. Esta opción solo recoge el primero. No repara las pérdidas de enlace nativo observadas anteriormente ni valida físicamente el cierre del lector retenido después de una sola lectura.
+Hay que distinguir cuatro resultados: **anuncio visto**, **intento de conexión admitido**, **grupo leído** y **hora del reloj corregida**. Esta opción solo recoge el primero. No repara pérdidas de enlace. Los [resultados del lector retenido](validation.md#observed-single-cycle-read) pertenecen a otro modo.
 
 Una prueba física útil debe cubrir los cuatro periodos nominales y conservar sus interrupciones reales de cobertura. Un resultado sintético o un anuncio cercano a una hora prevista no sustituye esa prueba. Los datos deben descargarse antes de detener la captura; no hay persistencia ni recuperación de intervalos no observados.
 

@@ -14,7 +14,7 @@ No hay página de Información en Lovelace. La [ficha del dispositivo](device-vi
 
 **Automatic time sync** turns the watch’s own adjustment on or off. **Minute of the sync** sets the minute past the hour: 30 means `:30`. It does not schedule an action in Home Assistant. Connect and edit before using **Refresh watch data**. If the last change still needs verification, connect and use **Verify time sync** following the [recovery guide](auto-time-setting.md). Do not resend it.
 
-There is no Information page in Lovelace. The [native device page](device-visibility.es.md) retains **Listen for the watch**, on-demand reads, and diagnostics. Generating the dashboard does not change the entity registry.
+There is no Information page in Lovelace. The [native device page](device-visibility.es.md) retains **Listen for watch**, on-demand reads, and diagnostics. Generating the dashboard does not change the entity registry.
 
 ## Generation / Generación
 

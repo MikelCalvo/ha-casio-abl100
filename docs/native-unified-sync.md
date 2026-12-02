@@ -1,19 +1,8 @@
-# Native unified read (installed experimental pilot)
+# Native unified read
 
-`button.press` on **Read watch data** (`read_all`, Spanish **Leer datos del reloj**)
-starts one explicitly initiated native ESPHome transaction. Setup does not contact
-the watch. Enable the watch's Bluetooth connection window only when coordinating
-a manual read. `auto_read_steps` retains its step-only meaning. Reviewed component
-revision `badfe909c74f63a2b2d81c69b3b872df596e1b1c` is installed and includes the
-separate default-off `auto_read_all` consumer described below. Both automatic
-modes remain off; automatic dispatch is not physically accepted. The new
-source increment is not a deployment.
+**Read watch data** (`read_all`, Spanish **Leer datos del reloj**) starts one explicitly requested native ESPHome transaction. Setup does not contact the watch by itself. For the manual procedure, see [First read](install.md#first-read).
 
-## New automatic retained source (uninstalled, physically unverified)
-
-The separate default-off `auto_connect_retained` option is mutually exclusive with `auto_read_steps` and `auto_read_all`; all three must be off before address reconfiguration. The two older options keep their one-shot meanings. Retained mode reuses the all-mode live RAW admission and exact original native generation, but connects the interactive owner, reads the six groups once, then keeps that same root alive without HA idle/absolute-session expiry. It does not repeatedly read, auto-apply drafts, send keepalive traffic or create another client. Explicit Refresh/Apply remain finite; native loss, Close, unload, observer stop and HA STOP join original cleanup.
-
-One claim is consumed even on busy/failure. After actual terminal cleanup a new 30-second quiet boundary is required, extended by subsequent observed packets, so the closing burst cannot immediately reconnect. Source runtime tests fake only external wire/durations/filesystem; they are not physical reliability or ERR evidence. Details: [interactive owner](native-interactive-session.md#automatic-retained-connection-source-tested-uninstalled), [Spanish guide](automatic-retained-session.es.md). The installed revision above is unchanged by this source work.
+`auto_read_steps` is still steps only. `auto_read_all` is the optional automatic form of this combined transaction. The separate `auto_connect_retained` mode uses the [interactive owner](native-interactive-session.md#automatic-retained-connection-and-daily-use-source) for one read and closes the original link without a scheduled refresh. `observe_windows` is [receive-only](passive-windows.es.md) and never connects. All four options default to off, are mutually exclusive, and must be off to reconfigure the watch's address.
 
 ## One owner, fixed order
 
@@ -84,11 +73,7 @@ retain address/handle filtering.
 
 ## Read entities and current inventory
 
-The original unified-read increment added four entities to fifteen, making
-nineteen. The current installed component has 34 component files and 36 entity
-identities: those nineteen, four interactive controls/status entities and thirteen
-alarm/SIG draft controls. Existing alarm/step/zone identities and individual
-actions are preserved. The four unified-read additions are:
+The unified read added these four entities. They are part of the current inventory of 50; the original 15-to-19 increase describes the first combined-read revision. Existing identities and individual actions are preserved.
 
 - `read_all`: Read watch data / Leer datos del reloj.
 - `time_format`: Time format / Formato horario, `12h` or `24h`;
@@ -108,6 +93,10 @@ actions are preserved. The four unified-read additions are:
   countdown. Encoded zero stays zero; no zero-to-60-minute interpretation exists.
 
 Zone configuration and record dates are not current running-clock entities.
+
+## Local observations
+
+Home Assistant restores validated values from an entry- and address-bound local Store with their original timestamps and `fresh: false`. Stored observations are not a fresh baseline for a write. The Store does not retain raw frames or live link state and is not encrypted. It is separate from Recorder and is not a backup. Changing the transport address invalidates the old observations; removing the entry removes its cache.
 
 ## Cooperative timing envelope
 
@@ -155,17 +144,9 @@ this transaction is not presented as their fix. The historical failures are not
 erased by a later useful sample. See [validation](validation.md) for the exact
 installed boundary, values, unknown history and retained historical gates.
 
-## Optional automatic unified consumer (installed, physical acceptance pending)
+## Optional automatic unified consumer
 
-`auto_read_all` defaults false, independently of legacy step-only `auto_read_steps`.
-Both are strict booleans and mutually exclusive; malformed/conflicting stored
-options fail setup before forwarding platforms. Options errors do not mutate or
-reload an entry. Valid saves use the existing single selected-entry reload listener.
-Either enabled mode blocks Bluetooth address reconfiguration, even at submission.
-This automatic consumer adds no entities, migrations or identity changes. The
-complete current installed component has 34 files and 36 entity identities on
-the same device, including later interactive and alarm-editing additions. Both
-options false means no automatic observer/task.
+`auto_read_all` is a strict, default-off boolean. Conflicting or malformed stored options fail before platform setup. Invalid option submissions leave the entry unchanged. A valid save reloads only that entry. No entities or identities are added by the automatic read. With all four options off, there is no integration-owned observer.
 
 All mode attaches one local RAW handler to the selected HA-owned native ESPHome
 API generation and one passive generation-maintenance timer. It sends no new
@@ -198,8 +179,4 @@ handles and joins cooperative cleanup under repeated cancellation; refused unloa
 retains observed claims. Native transport, query order, group commits, link latch,
 timeouts and cleanup remain unchanged.
 
-The historical manual physical sample above belongs only to `e3690ff`, not to
-automatic dispatch in the installed component. Automatic physical acceptance and
-reliability remain pending;
-ERR remains unresolved. Both automatic modes stay off in the pilot. No physical
-test or automatic work is armed by this documentation.
+The October manual sample above belongs to `e3690ff`. It does not validate `auto_read_all`. A later [automatic physical sample](validation.md#observed-single-cycle-read) used the separate retained reader on another revision, not this automatic unified mode. General reliability and the cause of the historical watch `ERR` remain open.

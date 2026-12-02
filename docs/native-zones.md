@@ -8,8 +8,7 @@ Existing alarm and step fallback behavior is unchanged.
 
 ## What is observed
 
-Four default-enabled entities are added to the existing device (15 total,
-including the preserved eleven):
+The first zone-read revision added these four default-enabled entities. They are part of the [current device inventory](device-visibility.es.md):
 
 | Key / unique-ID suffix | English label | Spanish label |
 | --- | --- | --- |

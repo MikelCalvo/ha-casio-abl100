@@ -63,8 +63,7 @@ are not supported. Each required selected row must include `config_entry_id`,
 Other fields are ignored.
 
 Explicitly choose the `config_entry_id` on the intended watch's
-`platform: "casio_abl100"` rows, not its MAC address. All **36 original entities**
-are required and must be enabled. The tool never enables them: review a disabled
+`platform: "casio_abl100"` rows, not its MAC address. The **36 base entities** are required and must be enabled. The generator recognizes 50 roles in total, including optional listening and clock controls. Optional clock groups can be absent, but a group that is present must be complete. The tool never enables them: review a disabled
 entity intentionally and re-export if appropriate. Registry-enabled is not the
 same as available: entities may be `unknown`/`unavailable` until a successful read
 or connection.
@@ -98,58 +97,12 @@ Where supported, the three shortcuts open the stock time zone and 12/24-hour con
 
 **Automatic time sync** turns the watch’s own time adjustment on or off. **Minute of the sync** is the minute past the hour (0–59), not an hourly schedule in Home Assistant. Connect manually and make the edit before **Refresh watch data**. The status shows the last observed value, not one guessed from a command. If the setting needs verification, the editors give way to **Verify time sync** on a usable manual connection. See the [clock recovery guide](auto-time-setting.md) before repeating any change.
 
-The native device page keeps **Listen for the watch**, on-demand readings and technical details. Listening collects data in Home Assistant; it is not the watch’s time adjustment. In the single-cycle integration, each admitted automatic link reads once and closes. See [the dashboard guide](public-dashboard.md#english) for the controls at a glance.
+The native device page keeps **Listen for watch**, on-demand readings and technical details. Listening collects data in Home Assistant; it is not the watch’s time adjustment. In the single-cycle integration, each admitted automatic link reads once and closes. See [the dashboard guide](public-dashboard.md#english) for the controls at a glance.
 
 ## Verification and limits
 
-Keep stub-based and real HA suites in separate processes:
+See [Contributing](../CONTRIBUTING.md#tests) for the separate dashboard and real HA suites. The composition tests use HA's actual registry row formatter, two entries, custom entity IDs and a transport-address change. The external watch and proxy are synthetic.
 
-```sh
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONDONTWRITEBYTECODE=1 python -B -m pytest \
-  -p no:cacheprovider -q tests/dashboard \
-  --ignore=tests/dashboard/test_dashboard_runtime.py \
-  --ignore=tests/dashboard/test_friendly_templates_runtime.py
-# Set CASIO_FRONTEND_SOURCE and TYPESCRIPT_PATH to include the compact frontend gate.
-# Development interpreter with HA 2026.9.4 and its pytest plugin:
-env -u PYTHONOPTIMIZE -u PYTEST_DISABLE_PLUGIN_AUTOLOAD \
-  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH='' python -B -m pytest \
-  -p no:cacheprovider -o asyncio_mode=auto -q \
-  tests/dashboard/test_dashboard_runtime.py tests/dashboard/test_friendly_templates_runtime.py
-```
+The frontend cases in [`test_compact_frontend.py`](../tests/dashboard/test_compact_frontend.py) and [`test_compact_published_chooser_runtime.py`](../tests/ha/test_compact_published_chooser_runtime.py) use a [Home Assistant frontend source checkout at `380e9b5`](https://github.com/home-assistant/frontend/tree/380e9b5a81ada29a1d187b4123c54fb3d6fbcc89) (`20260826.7`). Set `CASIO_FRONTEND_SOURCE` to the checkout root and `TYPESCRIPT_PATH` to an installed TypeScript module if Node cannot resolve it. The tests verify upstream file hashes against the [manifest](../tests/dashboard/frontend-manifest.json) and additional pins in the test. This is the source pin for these tests, not a required frontend version for dashboard users.
 
-The composition test uses existing native fixtures and HA's actual registry row
-formatter, sets up two entries, renames all selected entities, changes
-transport without changing identity, reloads and exercises API/CLI. Only the
-external exchange is synthetic: no real BLE/ESP or dashboard installation.
-
-The optional `tests/dashboard/check_frontend.cjs` gate executes source-extracted
-card/attribute-row `setConfig` methods and the actual button action chain from
-**frontend 20260826.7**, commit
-`380e9b5a81ada29a1d187b4123c54fb3d6fbcc89` (the version pinned by HA 2026.9.4).
-It needs TypeScript and an upstream source copy containing the files listed in
-`tests/dashboard/frontend-manifest.json`; it verifies their SHA-256 hashes first:
-
-```sh
-node tests/dashboard/check_frontend.cjs /path/to/frontend my-example.yaml
-# Set TYPESCRIPT_PATH to the typescript module if Node cannot resolve it.
-```
-
-The compact-selector gate is `tests/dashboard/test_compact_frontend.py`, using
-that same source directory via `CASIO_FRONTEND_SOURCE` and TypeScript via
-`TYPESCRIPT_PATH`. It additionally pins the native select, more-info routing and
-information-only row sources. It executes stock button configuration/render,
-tap dispatch, confirmation acceptance/cancellation, and native chooser handling:
-no render/open writes; unchanged/missing/invalid choices are ignored; one explicit
-new choice targets only its selected entity. UI/transport adapters are inert.
-The older `check_frontend.cjs` command above is legacy-only, not the compact
-selector gate. It currently fails on both baseline and candidate at its stale
-conditional-domain assertion (it excludes a valid button availability condition);
-this is a harness defect, not a generator/frontend rejection. Use the Python
-compact gate for the three selectors; no passing legacy JS gate is claimed.
-
-This gate is **structural/action composition, not visual E2E**. Separately, an
-authentic legacy-36 registry preview was inspected in desktop and 390px browser
-viewports, without horizontal overflow and with working Information navigation.
-That does not validate the new switch in a modern-37 registry, physical watch
-writes or hardware acceptance. Future producer changes need new compatibility
-checks, not an assumed automatic guarantee.
+The tests exercise stock card configuration, confirmation and the native chooser. Opening a control does not write; a valid new selection can call the entity service. These are structural and action checks with inert adapters, not a visual browser test or a hardware test. The older `check_frontend.cjs` uses a stale conditional-domain assertion and is not the current gate.

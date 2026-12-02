@@ -8,7 +8,7 @@ The historical `badfe909` native owner completed a coordinated disabled-alarm-5 
 
 ### Historical interactive-only checkpoint
 
-The interactive increment originally added these four identities to nineteen, making twenty-three. Review, installation and physical acceptance were then pending. That inventory and pending status are historical; the current installed component includes the alarm editor. Local HA tests still use synthetic external Bluetooth IO and do not by themselves establish physical stability or validate enable/SIG toggling or uncertain-write recovery.
+The interactive increment originally added these four identities to nineteen, making twenty-three. Review, installation and physical acceptance were then pending. That inventory and pending status are historical. The current source includes the alarm editor and the [50-entity device grouping](device-visibility.es.md). Local HA tests still use synthetic external Bluetooth IO and do not by themselves establish physical stability or validate enable/SIG toggling or uncertain-write recovery.
 
 ## Controls
 
@@ -29,7 +29,7 @@ For a coordinated manual session (not authorization for another physical trial):
 4. For an explicitly intended alarm edit, follow the separate [Apply/readback procedure](native-alarm-editing.md) or [Spanish guide](alarm-editing.es.md). Editing a draft alone never writes the watch; Apply uses this same native owner.
 5. Press **Close watch connection / Cerrar conexión del reloj** and await completion. Close remains available while connecting, acquiring notifications, reading, applying or cleaning up. It bypasses the lifetime mutex and joins the original owner's cleanup; submitting close is not proof that cleanup finished. Inspect `cleanup_result` and the terminal watch screen separately.
 
-The four existing one-shot read buttons retain their ordinary meanings outside an interactive reservation. During that reservation they are unavailable and reject direct presses rather than queueing work for after close. The two one-shot automatic modes retain their existing meanings and consume busy opportunities without a deferred retry. The separate default-off `auto_connect_retained` option is described below; the single-cycle close policy still needs physical acceptance.
+The four existing one-shot read buttons retain their ordinary meanings outside an interactive reservation. During that reservation they are unavailable and reject direct presses rather than queueing work for after close. The two one-shot automatic modes retain their existing meanings and consume busy opportunities without a deferred retry. The separate default-off `auto_connect_retained` option is described below; see [validation](validation.md#observed-single-cycle-read) for an earlier physical sample and its limits.
 
 ## Automatic retained connection and daily-use source
 
@@ -39,7 +39,7 @@ Only this automatic mode omits idle/absolute-session deadlines and their public 
 
 A clock request with a known local blocker cannot take the automatic handoff. In particular, SET11 requires a non-RAW link; a RAW configuration read cannot reconcile pending SET11, and an invalid journal cannot be reconciled at all. An ordinary uncertain-write journal still permits a configuration read. Primary writes also need an approved profile; Madrid rule evidence is loaded before the automatic listener starts, not during reservation. These checks do not replace native validation of GATT capabilities, the device baseline, or proof of a fresh link for GET11 reconciliation.
 
-These are offline real-HA/native-API source tests with synthetic external IO, not physical acceptance of the single-cycle close policy. See the [daily-use workflow](streamlined-connection.es.md) for saved listening and drafts. One operator-confirmed manual sample included a MODE press; it is not a causal experiment, a keepalive requirement or an ERR fix. See [Spanish guide](automatic-retained-session.es.md).
+Source tests exercise real HA and native API methods with synthetic external I/O. See [validation](validation.md#observed-single-cycle-read) for the separate hardware sample; it does not qualify every configuration or this exact public revision. See the [daily-use workflow](streamlined-connection.es.md) for saved listening and drafts. One operator-confirmed manual sample included a MODE press; it is not a causal experiment, a keepalive requirement or an ERR fix. See [Spanish guide](automatic-retained-session.es.md).
 
 ## Truthful status
 

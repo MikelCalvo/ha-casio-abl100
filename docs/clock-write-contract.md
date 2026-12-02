@@ -1,9 +1,6 @@
 # Pure clock preparation contract
 
-This module is a **source-only prerequisite**, not installed controls, runtime
-wiring, a generic opcode API, or permission to send SET. No transport or clock
-read occurs. The caller must supply an aware reference immediately before any
-future explicit SET; preparation itself does not establish freshness.
+This module is the pure encoding layer behind parts of the [native clock controls](clock-controls.md), not a generic opcode API or permission to send SET. No transport or clock read occurs here. The caller supplies an aware reference for an explicit SET; preparation itself does not establish freshness.
 
 ## Configuration group
 

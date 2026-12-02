@@ -1,13 +1,8 @@
 # Native alarm/SIG draft controls
 
-## Source and installed pilot — 2026-10-20
+## Historical physical trial (2026-10-20)
 
-The installed base is `2b665d1`, with 36 preserved entity identities and all
-three automatic modes off. This source adds a 37th listening switch and durable
-local alarm drafts; it still needs its own installation and physical acceptance.
-The original editor consists of five time drafts, five enable drafts, one
-hourly-signal draft and explicit Apply/Discard buttons. The earlier physical
-time roundtrip below used the historical `badfe909` pilot, not this new runtime.
+The editor has five time drafts, five enable drafts, one hourly-signal draft and explicit Apply/Discard buttons. The physical result below belongs to the historical `badfe909` pilot. The later listening switch and durable local drafts are separate from that result.
 
 A coordinated native Apply changed **disabled alarm 5 `00:00` → `00:01`**;
 a second Apply restored **`00:00`**. New native readback verified each result,
@@ -129,6 +124,4 @@ SET15 and SET16 encode the full alarm group; a sparse local edit is not a
 single-slot wire write. Unsupported baseline flags/auxiliaries are refused,
 not guessed or silently normalized as observations.
 
-Zone, basic-setting, timer and automatic-time writers remain withheld. Current
-clock reads are unimplemented. Enable/SIG toggles and uncertainty recovery
-remain synthetic-only; physical write reliability and watch ERR remain unresolved.
+Clock controls use their [own write and recovery rules](clock-controls.md). The alarm writer does not change those settings or the timer. Enable/SIG toggles and uncertainty recovery remain synthetic-only; general write reliability and watch `ERR` remain unresolved.

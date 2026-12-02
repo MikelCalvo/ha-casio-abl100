@@ -1199,6 +1199,22 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def manifest_before_marketplace_metadata(source):
+    """Undo the authorized category and key reorder, not the manifest pin."""
+    manifest = json.loads(source)
+    assert manifest.pop('categories', None) == ['health_wellbeing']
+    old_order = ('domain', 'name', 'version', 'documentation', 'issue_tracker',
+                 'codeowners', 'config_flow', 'dependencies', 'requirements',
+                 'iot_class', 'bluetooth')
+    assert set(manifest) == set(old_order)
+    ordered = {key: manifest[key] for key in old_order}
+    # The historical file used inline single-item arrays.
+    return '\n'.join(['{', *(
+        f'  {json.dumps(key)}: {json.dumps(value)}' + (',' if key != old_order[-1] else '')
+        for key, value in ordered.items()
+    ), '}']) + '\n'
+
+
 def test_exact_component_inventory_and_unowned_bytes():
     baseline = set(IMMUTABLE) | set(INVERSE) | set(JSON_BASE) | {'native_interactive.py', 'observations.py'} | set(NEW_ALARM_MODULES) | set(R1_NEW)
     assert len(baseline) == 34
@@ -1219,8 +1235,14 @@ def test_exact_component_inventory_and_unowned_bytes():
         'format_write.py': '3a4d45032e6294b79e675cddd8fbdbcdbe85295918919457b775d58a6ea1c93a',
         'named_clock_profiles.py': '3538a141fa5a21f99977c628f8cd4c7a24a7cc0f9c14ba14e64721a6d46a0506',
     }
-    assert actual == baseline | set(additions) | {'alarm_draft_storage.py'} | set(compact_additions)
-    assert len(actual) == 37 + 1 + 6 + len(compact_additions)
+    packaging_assets = {
+        'brand/icon.png': '56264c78e669060cdfd7f803637a50967364661ccc65def1f154b1b28e1be7c0',
+    }
+    assert actual == (baseline | set(additions) | {'alarm_draft_storage.py'}
+                      | set(compact_additions) | set(packaging_assets))
+    assert len(actual) == 37 + 1 + 6 + len(compact_additions) + len(packaging_assets)
+    for name, expected_hash in packaging_assets.items():
+        assert digest((ROOT / name).read_bytes()) == expected_hash
     for name, expected_hash in compact_additions.items():
         assert digest(observed_zones_source(name).encode()) == expected_hash
     for name, expected_hash in additions.items():
@@ -1228,7 +1250,10 @@ def test_exact_component_inventory_and_unowned_bytes():
     assert digest(history_source('observations.py').encode()) == OBSERVATIONS_SHA256
     installed_source('native_interactive.py')
     for name, expected_hash in IMMUTABLE.items():
-        assert digest(installed_source(name).encode()) == expected_hash, name
+        source = installed_source(name)
+        if name == 'manifest.json':
+            source = manifest_before_marketplace_metadata(source)
+        assert digest(source.encode()) == expected_hash, name
 
 
 def test_only_exact_authorized_python_seams_change():

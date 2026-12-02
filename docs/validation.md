@@ -1,4 +1,12 @@
-# Pilot validation
+# Validation
+
+A passing test, a deployed revision and a physical reading are different results. Tests from this repository use synthetic watch and proxy traffic. The observations below identify the revision tested; they do not certify the currently published tree on hardware.
+
+## Observed single-cycle read
+
+A local build (`c015fe1`) made an unattended read on **2026-12-02** around 00:30 local time with the retained reader enabled. Home Assistant published a fresh, newly dated step total and seven dated history slots. The session ended `completed` and native cleanup succeeded. The observer used to record the result issued no watch commands. This was the retained reader, not passive capture or the `auto_read_all` mode.
+
+This confirms one completed read and close on that build, not a reliability rate or a new firmware recommendation. No watch-screen comparison was recorded. The result does not identify why the watch advertised or establish that its running clock was corrected. The check did not reconcile the earlier automatic-time configuration write. It does not physically validate the combined public tree.
 
 ## Historical installed boundary — daily-use R3, 2026-10-21
 
@@ -189,7 +197,7 @@ HA 2026.9.4 calls existing update listeners for data changes and warns against s
 
 The earlier offline ConfigEntry double now supplies its real `unique_id` field; the revision1 flow doubles accept HA's native `include_ignore` keyword. All original behavioral assertions remain unchanged. Reservation checks explicitly include ignored entries, so native user-flow override behavior cannot replace another reserved identity. The previous temporary interpreter had been pruned. Tests reuse pinned HA/Bluetooth packages already retained in the local wheel cache through isolated `PYTHONPATH` entries; no package install or network fetch was performed. The runtime suite disables IP sockets and uses the HA plugin's synthetic Bluetooth boundary. Five offline dependency warnings match the recovered pristine baseline; no runtime warnings were reported.
 
-No live HA, ESPHome, ADB, SSH, watch or deployment operation was performed. Independent review, deployment authorization and physical acceptance remain separate gates. See [English procedure](../README.md#native-bluetooth-address-reconfiguration) and [procedimiento en español](reconfigure.es.md).
+No live HA, ESPHome, ADB, SSH, watch or deployment operation was performed. Independent review, deployment authorization and physical acceptance remain separate gates. See the [Bluetooth address guide](reconfigure.es.md).
 
 ### Historical acceptance boundary retained from the base
 
@@ -334,7 +342,7 @@ A complete observation is committed synchronously after successful transport cle
 
 The entity implementer's original RED output files were not retained. Its missing-module result proves absence only. A later independent control used archived baseline source with the new real-HA setup assertion and failed at **3 entities versus 11**; that is an independent regression-strength check, not a reconstruction of the original execution. Current full-suite runs and independent reviews are tied to the candidate above. Synthetic fixture examples, private probes and hardware results remain separate evidence layers.
 
-## Validation environment versions
+## Historical October test environment
 
 Home Assistant `2026.9.4`, ESPHome `2026.9.1`, Bleak `3.0.2`, bleak-retry-connector `4.7.0`, bleak-esphome `4.0.0`, aioesphomeapi `46.2.0`, habluetooth `6.26.11`.
 
@@ -343,7 +351,7 @@ Home Assistant `2026.9.4`, ESPHome `2026.9.1`, Bleak `3.0.2`, bleak-retry-connec
 The HA 2026.10.4 / aioesphomeapi 46.6.0 fixture exercises the installed API
 methods through real HA services with synthetic BLE only. The causal baseline
 incorrectly verified a delayed SET11 echo while the simulated watch stayed OFF,
-and could clear an uncertain write from a stale same-link GET11. The candidate
+and could clear an uncertain write from a stale same-link GET11. The implementation
 separates ATT acknowledgement, joined teardown, and the first GET11 on a
 qualified successor. Coverage includes prior GET11, early notify, malformed
 GET11, generic or timed-out close, entry reload, changed API generation,
@@ -353,39 +361,13 @@ workflow and source limitations](auto-time-setting.md).
 The terminal reasons are constrained by source review, not hardware acceptance.
 A synthetic `0x13` or `0x16` is not evidence that the target will report one;
 if its native disconnect only reports `0` or a timeout the barrier stays put.
-No physical SET11, deployment, running-clock accuracy or unattended time request
-was qualified in this increment.
+Those tests used no physical watch. In a separate local trial, SET11 received an ATT acknowledgement but did not obtain a qualifying successor GET11; the resulting watch setting was not confirmed. Neither result measures the running clock or verifies a scheduled adjustment.
 
-## Remaining acceptance — current
+## What remains unverified
 
-- Disabled alarm-5 time editing and restoration are physically confirmed, with
-  native preservation comparison and clean explicit Close. Enable/SIG toggles,
-  uncertain-write recovery, other alarm/time combinations, longer-term reconnects
-  and real active-transfer cancellation/unload remain unvalidated. Keep failures;
-  repeated retries until success are not reliability evidence.
-- **ERR remains unresolved**: it appeared in the historical joint read and on
-  both alarm-write terminal screens. A native success or released proxy is not
-  evidence of normal watch-side session completion.
-- The historical R3 component implemented bounded interactive controls and three
-  optional automatic modes. Two manual full reads succeeded; the automatic
-  retained attempt failed before useful reads. All three modes were off at final
-  postflight. These results do not establish automatic fresh-window acceptance
-  or unattended reliability.
-- The newer source adds an exclusive default-OFF passive `observe_windows`
-  option on the existing native RAW owner. It creates no read admission or
-  connection and keeps bounded volatile diagnostic summaries only. Its source
-  verification is separate from installation and actual four-period capture;
-  no such physical capture is claimed here. See [passive windows](passive-windows.es.md).
-- The dated history snapshot was not independently compared for all seven days.
-  Other read-only settings from the historical joint trial were not individually
-  visually compared; its unavailable auto-time observation remains unverifiable.
-  Later source handling of valid unknown values does not retroactively accept it.
-- Current primary/secondary running clocks lack a validated GET/decoder contract.
-  Zone/DST configuration is not a clock sample. Other settings writers, time
-  synchronization and watch-button events remain withheld/unimplemented; only
-  the alarm/SIG draft writer exists. No new physical work is armed by this update.
+- Automatic reads have worked on an earlier local build. They have not been qualified across the full daily schedule, different proxies or typical unattended use. A received advertisement, a usable link, new step data and clock correction are distinct results.
+- The disabled alarm-5 time change and restoration were confirmed in the October pilot. Enable/SIG toggles, settings recovery on real hardware and general write reliability are not established. The watch showed `ERR` in some successful data trials; the cause remains unknown.
+- The primary running clock can be set explicitly on supported paths, but there is no validated readback of either running clock. Zone/DST settings, a transport acknowledgement and a stored clock operation result do not establish clock accuracy. Secondary display, physical 12/24-hour display changes and scheduled time correction are not verified.
+- The seven-day history has not been compared slot by slot against a separate watch reading. Keep unknown values distinct from known zero and use the stored observation dates, not the time when HA restored them.
 
-The reported success of Android CasioGShockSmartSync phone actions is an
-independent session reference, not proof of this integration's unimplemented
-features or an ERR diagnosis. Raw logs, device addresses, credentials, registry
-backups and third-party captures remain private and excluded from this repository.
+No phone app is required for the integration. Behavior observed in other apps does not validate this transport or explain `ERR`. Raw logs, device addresses, credentials, registry backups and third-party captures are not part of this repository.

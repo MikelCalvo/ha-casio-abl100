@@ -1,9 +1,6 @@
-# Compact time settings (offline source candidate)
+# Native time zone and format controls
 
-Exactly three additive native select identities bring the registry from45 to48:
-`primary_time_zone`, `secondary_time_zone`, `time_format_setting`. Every old
-identity and compatibility control remains. These selectors never Apply or
-Discard alarm drafts. Installation and physical acceptance are separate gates.
+The three selectors `primary_time_zone`, `secondary_time_zone` and `time_format_setting` preserve the existing compatibility controls. They never apply or discard alarm drafts. The watch's automatic adjustment and its minute have [separate controls and recovery steps](auto-time-setting.md).
 
 ## Explicit choice only
 
@@ -82,7 +79,4 @@ refusals, two-entry target isolation, source-family rejection and09 ACK retentio
 The historical preservation guard first removes the exact compact delta to
 0ef6e3d before running all previous inverse/hash guards; no whole-function waiver.
 
-No live HA, SSH, BLE, CNCT, firmware, automatic options, installation or physical
-SET was used during implementation. In particular, actual secondary display/DST
-effect and physical12/24 display remain untested. Source review and a coordinated
-operator comparison are still required before declaring installed/physical success.
+Those tests sent no commands to physical hardware. They do not establish the secondary display or DST behavior, verify a physical 12/24-hour display change, or measure primary-clock accuracy. See [validation](validation.md).

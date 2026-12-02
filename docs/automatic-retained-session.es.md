@@ -1,6 +1,6 @@
 # Conexión automática retenida (experimental)
 
-**Estado:** la política de un ciclo con cierre normal es un candidato local, pendiente de aceptación física. No abras una oportunidad Bluetooth sin una coordinación aparte.
+El modo retenido hace una lectura por enlace admitido y cierra la conexión. Una revisión anterior completó una [lectura automática física](validation.md#observed-single-cycle-read); esa muestra no garantiza fiabilidad diaria ni valida la revisión pública completa.
 
 La nueva opción `observe_windows` es independiente y excluyente: **solo observa anuncios**, no conecta ni refresca. No uses Iniciar escucha para esa captura, porque selecciona el modo retenido y desactiva la observación pasiva. Consulta la [guía de captura de ventanas](passive-windows.es.md) para descargar los resúmenes antes de recargar o parar.
 
@@ -15,6 +15,8 @@ En **Configurar** hay cuatro booleanos, todos desactivados por defecto:
 
 Los valores malformados o combinaciones incompatibles impiden la configuración. Guardar recarga solo la entrada seleccionada y conserva el dispositivo y las 50 identidades de la versión actual. Desactiva las cuatro opciones antes de cambiar la dirección Bluetooth. La carga, recarga o restauración de observaciones antiguas no inicia una lectura por sí sola.
 
+En pasos solo, el observador usa los metadatos Bluetooth de HA y comprueba su caché una vez por segundo. En lectura conjunta, retenida y observación pasiva reutiliza la conexión API del proxy nativo. Si el proxy no está listo al arrancar, la integración puede cargar sin él y vincularse cuando haya un origen válido y no ambiguo. Si ese proxy cambia de generación, vuelve a vincularse al mismo origen; no salta a otro proxy ni reutiliza anuncios antiguos.
+
 ## Qué se conserva y qué no
 
 El modo retenido observa la conexión ESPHome que ya pertenece a HA. Solo un anuncio RAW vivo de la dirección exacta, con nombre ABL-100 compatible y tipo público/aleatorio válido, puede aportar un permiso de un solo uso. Se comprueban propietario, entrada cargada, fuente y generación originales, cancelación y edad no futura de como máximo cinco segundos antes de mutar estado y al consumirlo. No hay segundo escáner, cliente, conexión ni espera de otro anuncio. El nombre es una heurística, no una identificación de CNCT: otras ventanas pueden coincidir.
@@ -25,7 +27,7 @@ Solo este modo suprime las políticas HA de inactividad (120 segundos) y duraci�
 
 El botón manual **Conectar reloj** sin argumentos sigue siendo acotado y no lee datos de aplicación. El permiso automático no puede reutilizarse ni convertirse en una espera manual al invalidarse; tampoco puede pedirse retención ilimitada manual sin permiso.
 
-El interruptor **Escuchar al reloj** guarda esta preferencia entre recargas y reinicios. El panel muestra una sola acción contextual de inicio/parada; no despierta un reloj que no anuncia. Véase el [flujo de uso diario](streamlined-connection.es.md).
+El interruptor **Escuchar reloj** guarda esta preferencia entre recargas y reinicios. El control está en la ficha del dispositivo, no en el panel diario. No despierta un reloj que no anuncia. Véase el [flujo de uso diario](streamlined-connection.es.md).
 
 ## Cierre y nueva oportunidad
 
@@ -35,6 +37,6 @@ Una ráfaga se consume incluso estando ocupado, suspendido o tras un fallo. No q
 
 ## Límites de la evidencia
 
-Las pruebas atraviesan HA real y los métodos de la API nativa instalada con transporte externo sintético, duraciones reducidas y almacenamiento de pruebas. No son una instalación, una lectura física ni una prueba de estabilidad cotidiana. Estas pruebas no validan físicamente el cierre nuevo.
+Las pruebas atraviesan HA real y los métodos de la API nativa instalada con transporte externo sintético, duraciones reducidas y almacenamiento de pruebas. No son una instalación, una lectura física ni una prueba de estabilidad cotidiana. La muestra física y sus límites se documentan aparte en [validación](validation.md#observed-single-cycle-read).
 
 Existe una muestra manual confirmada por el operador que incluyó una pulsación MODE; es **una observación**, no un experimento causal. No demuestra que MODE sea un keepalive, que una conexión deba durar indefinidamente o que esta política corrija ERR. Los ERR históricos, los resultados de datos y la limpieza nativa son observaciones distintas. La causa de ERR sigue abierta.

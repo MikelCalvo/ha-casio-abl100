@@ -65,8 +65,8 @@ que incluir `config_entry_id`, `platform`, `unique_id`, `entity_id` y
 
 Elija explícitamente el `config_entry_id` de las filas que correspondan a su
 reloj y a `platform: "casio_abl100"`; no use la MAC como sustituto del ID de
-entrada. Se requieren las **36 entidades originales**, todas habilitadas. El
-programa no habilita ninguna por usted: si se rechaza una entidad deshabilitada,
+entrada. Se requieren las **36 entidades base**, todas habilitadas. El generador reconoce 50 funciones, entre ellas la escucha y los controles opcionales de reloj. Cada grupo opcional de reloj debe estar completo si aparece en la exportación. El
+programa no habilita ninguna entidad: si se rechaza una entidad deshabilitada,
 revise primero si realmente desea habilitarla y vuelva a exportar. No confunda
 habilitada en el registro con disponible: una entidad puede estar
 `unknown`/`unavailable` hasta una lectura o una conexión válida.
@@ -106,54 +106,8 @@ La ficha nativa conserva **Escuchar reloj**, las lecturas puntuales y los detall
 
 ## Verificación y límites
 
-Ejecute las suites en procesos separados para no mezclar stubs con HA real:
+En [Cómo contribuir](../CONTRIBUTING.md#tests) están los comandos de las suites del panel y de Home Assistant real. Las pruebas de composición usan el formateador real del registro, dos entradas, IDs personalizados y un cambio de dirección Bluetooth. El reloj y el proxy son sintéticos.
 
-```sh
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONDONTWRITEBYTECODE=1 python -B -m pytest \
-  -p no:cacheprovider -q tests/dashboard \
-  --ignore=tests/dashboard/test_dashboard_runtime.py \
-  --ignore=tests/dashboard/test_friendly_templates_runtime.py
-# CASIO_FRONTEND_SOURCE y TYPESCRIPT_PATH habilitan la puerta frontend compacta.
-# Entorno de desarrollo con HA 2026.9.4 y su plugin de pruebas:
-env -u PYTHONOPTIMIZE -u PYTEST_DISABLE_PLUGIN_AUTOLOAD \
-  PYTHONDONTWRITEBYTECODE=1 PYTHONPATH='' python -B -m pytest \
-  -p no:cacheprovider -o asyncio_mode=auto -q \
-  tests/dashboard/test_dashboard_runtime.py tests/dashboard/test_friendly_templates_runtime.py
-```
+Las pruebas [`test_compact_frontend.py`](../tests/dashboard/test_compact_frontend.py) y [`test_compact_published_chooser_runtime.py`](../tests/ha/test_compact_published_chooser_runtime.py) usan el [código fuente del frontend de Home Assistant en `380e9b5`](https://github.com/home-assistant/frontend/tree/380e9b5a81ada29a1d187b4123c54fb3d6fbcc89) (`20260826.7`). Pon la raíz de esa copia en `CASIO_FRONTEND_SOURCE`. Si Node no encuentra TypeScript, indica la ruta al módulo con `TYPESCRIPT_PATH`. Las pruebas verifican los hashes del [manifiesto](../tests/dashboard/frontend-manifest.json) y del propio test. Esta referencia es para las pruebas, no una versión de frontend obligatoria para usar el panel.
 
-La composición usa las fixtures nativas existentes y el formateador real del
-registro HA, dos entradas, renombra todas las entidades seleccionadas, cambia transporte sin
-cambiar identidad, recarga y llama API/CLI. Solo el intercambio externo es
-sintético: no hay BLE/ESP real ni instalación de panel.
-
-Se comprobaron los setters `setConfig` de las tarjetas y de filas de atributo
-extraídos de **frontend 20260826.7**, commit
-`380e9b5a81ada29a1d187b4123c54fb3d6fbcc89` (versión fijada por HA 2026.9.4).
-La puerta opcional `tests/dashboard/check_frontend.cjs` usa TypeScript y una
-copia de los archivos upstream de `tests/dashboard/frontend-manifest.json`,
-verifica sus SHA-256 y ejecuta esos métodos y la cadena real de acción de botón:
-
-```sh
-node tests/dashboard/check_frontend.cjs /ruta/a/frontend mi-ejemplo.yaml
-# TYPESCRIPT_PATH puede indicar el módulo typescript si no es resoluble por Node.
-```
-
-La puerta compacta es `tests/dashboard/test_compact_frontend.py`, con esa misma
-copia fuente mediante `CASIO_FRONTEND_SOURCE` y TypeScript mediante
-`TYPESCRIPT_PATH`. Fija además los fuentes del selector nativo, ruta more-info y
-fila informativa. Ejecuta configuración/render del botón, tap, aceptación y
-cancelación de confirmación y elección nativa: mostrar/abrir no escribe; se
-ignoran elecciones iguales, ausentes o inválidas; una elección nueva apunta solo
-a su entidad. Los adaptadores de UI/transporte son inertes. El comando anterior
-`check_frontend.cjs` es antiguo, no es la puerta compacta y falla tanto en baseline
-como en candidato: su aserción de dominios condicionales excluye una condición
-válida de disponibilidad de botón. Es un defecto de esa herramienta, no un
-rechazo del generador/frontend. Use la puerta Python para los tres selectores;
-no se declara que la antigua puerta JS pase.
-
-Esta puerta es **validación estructural y composición de acciones, no E2E visual**.
-Por separado se ha inspeccionado una vista previa auténtica con el registro
-anterior de 36 entidades en escritorio y a 390 px, sin desbordamiento horizontal
-y con navegación a Información. No acredita todavía el interruptor nuevo en un
-registro de 37 entidades, ni escrituras o aceptación física del reloj. Las
-versiones futuras que cambien los productores necesitan nuevas comprobaciones.
+Las pruebas ejercitan tarjetas estándar, confirmaciones y el selector nativo. Abrir un control no escribe; elegir un valor nuevo válido puede llamar al servicio de la entidad. Son comprobaciones de estructura y acciones con adaptadores inertes, no pruebas visuales ni de hardware. El antiguo `check_frontend.cjs` contiene una aserción de dominios que ya no refleja el panel; no es la comprobación actual.

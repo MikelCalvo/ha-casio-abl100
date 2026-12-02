@@ -1,7 +1,7 @@
 # Lectura nativa de alarmas (piloto instalado)
 
 La revisión `a897b0078a73deeaafbec0c1265be4848592f343` usa la conexión API que
-Home Assistant ya mantiene con ESPHome. Está instalada y el 2026-10-18 completó
+Home Assistant ya mantiene con ESPHome. En una instalación de prueba del 2026-10-18 completó
 una lectura física que actualizó las entidades existentes. Las pruebas locales
 con IO sintético y esta única muestra física son capas diferentes; no demuestran
 fiabilidad cotidiana. [Resultado y límites](native-alarm-validation.md).
