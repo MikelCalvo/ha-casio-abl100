@@ -1,0 +1,146 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "88ff10675280e9e909e0719957e050644d27564b725286460eb7136efb56808b",
+    "candidate_sha256": "4371eaad25a7ad52460b52d2f35e65df3e47de57c9c99aef6194610d05dfd828",
+    "hunks": [
+      [
+        131,
+        132,
+        "ea47c8fcc3a0d8342d690bee58faffcde86ccc6ba836dba65e4b4405ff2eca89",
+        ""
+      ],
+      [
+        174,
+        175,
+        "19ffe5b9ce8e2226ccc409d81c4d3a2bc1776456ae403e9cf96262d9c88d05fd",
+        ""
+      ],
+      [
+        180,
+        181,
+        "19ffe5b9ce8e2226ccc409d81c4d3a2bc1776456ae403e9cf96262d9c88d05fd",
+        ""
+      ],
+      [
+        186,
+        187,
+        "19ffe5b9ce8e2226ccc409d81c4d3a2bc1776456ae403e9cf96262d9c88d05fd",
+        ""
+      ],
+      [
+        193,
+        194,
+        "19ffe5b9ce8e2226ccc409d81c4d3a2bc1776456ae403e9cf96262d9c88d05fd",
+        ""
+      ],
+      [
+        557,
+        560,
+        "9ce5a90b736d3dc055e63ea07a90640e2708c559d1d746145d4371ddb770c4e2",
+        ""
+      ],
+      [
+        615,
+        616,
+        "ea47c8fcc3a0d8342d690bee58faffcde86ccc6ba836dba65e4b4405ff2eca89",
+        ""
+      ]
+    ]
+  },
+  "auto_read.py": {
+    "baseline_sha256": "937dd965d457f9adc45b9d93ac795af63e05a442d59be2dbf17d46dcbbdef6f7",
+    "candidate_sha256": "1b7746d88b4a5eaf68dd831ff21f48dfc70c5b7b60f58ec94e54b4b3698c2d07",
+    "hunks": [
+      [
+        83,
+        89,
+        "155faa8113bc0b6af3593d322de478e853c84f0ce00264d05f77987d63b8179e",
+        ""
+      ],
+      [
+        101,
+        103,
+        "c8594dbe3067d91282ccca9e465f3cdd8e0fb90bae87cbf5414122a368dd236f",
+        "        fault = controller.native_fault\n        if (fault is not None and fault.stage == 'connect_callback' and fault.status == 133\n"
+      ],
+      [
+        105,
+        106,
+        "feaf64b173780066db96d260851a9af3890b54d60b9422f601c6cc5dd42c7fb6",
+        "                and controller.reader.teardown_status == 0\n                # The normal negative callback resolves connect; NativeRead then rejects unconfirmed links.\n"
+      ],
+      [
+        108,
+        109,
+        "d9a59f419fa169f67794e3aaa8a98138133206b91ab7422fd74aa19ae5e8a366",
+        "                and not controller.reader.link_established and self._retry_valid(controller, binding)):\n"
+      ]
+    ]
+  },
+  "button.py": {
+    "baseline_sha256": "007c27f71605ae02bbaaabccf27a687edf128e91301626941b5450db235b42f3",
+    "candidate_sha256": "74a0b9c1999d05bdc0b54e8abfede3bb0cd97a6b4f17dcb67e86fc1c443ee577",
+    "hunks": [
+      [
+        40,
+        41,
+        "1b75e44c70d21b8164f37c68a865c9d8be6ae2705b025b937ab609e32b245e86",
+        ""
+      ],
+      [
+        194,
+        195,
+        "234c960c826a9edce1c251df7284687940ccdef8466f7d355c45780ea9ba6304",
+        ""
+      ]
+    ]
+  },
+  "native_interactive.py": {
+    "baseline_sha256": "d23677ee4cbf70411bacea71e98672d2be05ebd02d26bcfa1716009d22ff0ac1",
+    "candidate_sha256": "e6c07bb502f8f4a9d45ca096b1b3bd28f71101dc7385511b2a8ab6eb251c9b03",
+    "hunks": [
+      [
+        10,
+        11,
+        "6464729d0accfa375d9a594a1fa37752fee2f878e35bd661442fc05b0bbebe46",
+        ""
+      ],
+      [
+        430,
+        442,
+        "a62389f8a6de89dc21f549f050cad52a9d35af9695cef2ba159640c6115e42d3",
+        ""
+      ],
+      [
+        444,
+        445,
+        "5188b7a43eaf12a65d687d99f86c76762cf793d3620d6153fcbf6c679908ab47",
+        ""
+      ],
+      [
+        570,
+        574,
+        "b10846d28adf47f5dfbfab341736b6b8272220b59e6e9e2a7759e865c5a0be10",
+        ""
+      ],
+      [
+        600,
+        610,
+        "fa32e133d805c19d45e9c0f264f4f2f66187b8c26876ff7ffbdfb7c05fc0c332",
+        ""
+      ]
+    ]
+  },
+  "number.py": {
+    "baseline_sha256": "5f45fb77a48f2acd6306274534c6883ede38c77ea824c5f56cf0b4986e478698",
+    "candidate_sha256": "f3e8df457965b2375087324abf8c1f9dc9be176b521de42406997645319e0adb",
+    "hunks": [
+      [
+        60,
+        61,
+        "234c960c826a9edce1c251df7284687940ccdef8466f7d355c45780ea9ba6304",
+        ""
+      ]
+    ]
+  }
+}

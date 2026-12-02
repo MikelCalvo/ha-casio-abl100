@@ -8,14 +8,15 @@ from bleak_retry_connector import BleakClientWithServiceCache, establish_connect
 from homeassistant.components import bluetooth
 from homeassistant.const import Platform, EVENT_HOMEASSISTANT_STOP
 from .observations import EntryObservations, async_remove_entry_observations, _DESTINATIONS
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
 from homeassistant.util import dt as dt_util
 from .protocol import ProtocolError
 from .transport import ReadError, disconnect_client, read_record, read_alarms as read_alarm_snapshot
 
 DOMAIN = 'casio_abl100'
 AUTO_READ_OPTION_KEYS = ('auto_read_steps', 'auto_read_all', 'auto_connect_retained', 'observe_windows')
-PLATFORMS = (Platform.SENSOR, Platform.BUTTON, Platform.BINARY_SENSOR, Platform.TIME, Platform.SWITCH)
+PLATFORMS = (Platform.SENSOR, Platform.BUTTON, Platform.BINARY_SENSOR, Platform.TIME, Platform.SWITCH,
+             Platform.DATETIME, Platform.NUMBER, Platform.SELECT)
 MODEL = 'ABL-100WE'
 _LOGGER = logging.getLogger(__name__)
 
@@ -95,9 +96,112 @@ class WatchSession:
         self.observations = None
         self.alarm_safety = None
         self.draft_storage = None
+        self.clock_safety = None
+        self._madrid_handoff_rules = None
+
+    @property
+    def clock_draft(self):
+        if not hasattr(self, '_clock_draft'):
+            from .clock_editing import ClockDraft
+            self._clock_draft = ClockDraft(getattr(self.hass.config, 'time_zone', None))
+        return self._clock_draft
+
+    def _stage_clock(self, field, value):
+        from .alarm_editing import operable
+        if not operable(self) or self.clock_draft.applying:
+            raise HomeAssistantError('Clock draft unavailable')
+        self.clock_draft.stage(field, value)
+        self._schedule_alarm_delivery()
+
+    def stage_primary_time(self, value):
+        self._stage_clock('primary_time', value)
+
+    def stage_primary_time_zone(self, value):
+        self._stage_clock('primary_time_zone', value)
+
+    def stage_secondary_offset(self, value):
+        self._stage_clock('secondary_offset', value)
+
+    def discard_clock_draft(self):
+        from .alarm_editing import operable
+        if not operable(self) or self.clock_draft.applying:
+            raise HomeAssistantError('Clock draft unavailable')
+        self.clock_draft.clear()
+        self._schedule_alarm_delivery()
+
+    async def _clock_action(self, action, *, time_format=None, profile=None,
+                            auto_time_enabled=None, auto_time_minute=None):
+        self._veto_retained_retry()
+        from .alarm_editing import operable
+        from .clock_editing import ClockRequest
+        draft, controller = self.clock_draft, self.interactive_session
+        if (not operable(self) or controller is None or controller.session is not self or not controller.usable
+                or controller.operation_caller is not None or draft.applying
+                or self.clock_safety is None
+                or (action != 'read_clock_configuration' and self.clock_safety.blocked)
+                or (action == 'apply_primary_time_draft' and draft.primary_time is None)
+                or (action == 'apply_secondary_offset_draft' and draft.secondary_offset is None)):
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key='clock_action_failed')
+        request = ClockRequest(action, draft.revision, draft.primary_time,
+                               profile if profile is not None else draft.primary_time_zone,
+                               draft.secondary_offset, time_format, auto_time_enabled, auto_time_minute)
+        draft.applying = True
+        draft.submitted_count = draft.att_completed_count = 0
+        self._schedule_alarm_delivery()
+        try:
+            outcome = await controller.apply_clock(request)
+            if outcome.result not in ('att_completed', 'unchanged', 'configuration_read'):
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key='clock_action_failed')
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key='clock_action_failed') from None
+        finally:
+            draft.applying = False
+            self._schedule_alarm_delivery()
+
+    async def apply_primary_time_draft(self):
+        await self._clock_action('apply_primary_time_draft')
+
+    async def sync_primary_time(self):
+        await self._clock_action('sync_primary_time')
+
+    async def apply_secondary_offset_draft(self):
+        await self._clock_action('apply_secondary_offset_draft')
+
+    async def read_clock_configuration(self):
+        await self._clock_action('read_clock_configuration')
+
+    async def select_time_format(self, option):
+        if type(option) is not str or option not in ('12h', '24h'):
+            self._veto_retained_retry()
+            raise ValueError('Unsupported time format')
+        await self._clock_action('set_time_format', time_format=option)
+
+    async def select_auto_time(self, option):
+        if type(option) is not str or option not in ('enabled', 'disabled'):
+            self._veto_retained_retry()
+            raise ValueError('Unsupported automatic time adjustment option')
+        await self._clock_action('set_auto_time', auto_time_enabled=option == 'enabled')
+
+    async def set_auto_time_minute(self, minute):
+        if type(minute) is not int or not 0 <= minute <= 59:
+            self._veto_retained_retry()
+            raise ValueError('Invalid automatic adjustment minute')
+        await self._clock_action('set_auto_time', auto_time_minute=minute)
+
+    async def select_time_zone(self, option, *, primary):
+        from .named_clock_profiles import PRIMARY_PROFILES, SECONDARY_PROFILES
+        if type(option) is not str or option not in (PRIMARY_PROFILES if primary else SECONDARY_PROFILES):
+            self._veto_retained_retry()
+            raise ValueError('Unsupported named time zone')
+        await self._clock_action('set_primary_zone' if primary else 'set_secondary_zone', profile=option)
 
     def _queue_observation_save(self, group):
         """Observation failures cannot revoke a validated synchronous commit."""
+        if group == 'zones':
+            from .named_clock_profiles import invalidate_zone_associations
+            invalidate_zone_associations(self)
         if self.observations is None:
             return
         try:
@@ -146,7 +250,13 @@ class WatchSession:
             return
         self.alarm_delivery_handles.add(handle)
 
+    def _veto_retained_retry(self):
+        observer = self.auto_reader
+        if observer is not None and observer.mode == 'retained':
+            observer.revoke_retained_retry()
+
     async def read(self):
+        self._veto_retained_retry()
         task = asyncio.current_task()
         if self.closed:
             if task is not None and task.cancelling():
@@ -163,6 +273,8 @@ class WatchSession:
                 active = True
                 if self.closed or (task is not None and task.cancelling()):
                     raise asyncio.CancelledError
+                if self.clock_safety is not None:
+                    self.clock_safety.auto_time_release = None
                 device = bluetooth.async_ble_device_from_address(
                     self.hass, self.address, connectable=True
                 )
@@ -254,6 +366,7 @@ class WatchSession:
 
     async def read_alarms(self):
         """Manually read a complete alarm snapshot, independent of step freshness."""
+        self._veto_retained_retry()
         task = asyncio.current_task()
         if self.closed:
             if task is not None and task.cancelling():
@@ -271,6 +384,8 @@ class WatchSession:
                 active = True
                 if self.closed or (task is not None and task.cancelling()):
                     raise asyncio.CancelledError
+                if self.clock_safety is not None:
+                    self.clock_safety.auto_time_release = None
                 device = bluetooth.async_ble_device_from_address(
                     self.hass, self.address, connectable=True
                 )
@@ -363,6 +478,7 @@ class WatchSession:
 
     async def read_time_zones(self):
         """Accept a native configuration observation independently of clocks."""
+        self._veto_retained_retry()
         task = asyncio.current_task()
         if self.closed:
             if task is not None and task.cancelling():
@@ -378,6 +494,8 @@ class WatchSession:
                 active = True
                 if self.closed or (task is not None and task.cancelling()):
                     raise asyncio.CancelledError
+                if self.clock_safety is not None:
+                    self.clock_safety.auto_time_release = None
                 device = bluetooth.async_ble_device_from_address(
                     self.hass, self.address, connectable=True
                 )
@@ -424,17 +542,25 @@ class WatchSession:
 
     async def read_all(self, *, admission=None):
         """Read supported groups on one HA-owned native connection."""
+        if admission is None:
+            self._veto_retained_retry()
         from .native_sync import read_all
         await read_all(self, admission=admission)
 
     async def connect_interactive(self, *, admission=None, retain_until_disconnect=False):
         """Connect without reads; only a live RAW ticket permits unbounded retention."""
+        if admission is None:
+            self._veto_retained_retry()
         from .native_interactive import connect_interactive
         await connect_interactive(self, admission=admission,
                                   retain_until_disconnect=retain_until_disconnect)
 
     async def read_interactive(self):
         """Refresh fixed groups on the admitted retained link, never reconnect."""
+        observer = self.auto_reader
+        if (observer is not None and observer.mode == 'retained'
+                and not observer.owns_retained_read(self.interactive_session, asyncio.current_task())):
+            observer.revoke_retained_retry()
         from .native_interactive import _failed
         if asyncio.current_task().cancelling():
             raise asyncio.CancelledError
@@ -490,6 +616,7 @@ class WatchSession:
         await self.save_alarm_draft()
 
     async def apply_alarm_draft(self):
+        self._veto_retained_retry()
         from .alarm_editing import operable
         draft = self.alarm_draft
         controller = self.interactive_session
@@ -529,6 +656,7 @@ class WatchSession:
 
     async def close_interactive(self):
         """Close bypasses the lifetime mutex and joins original cleanup."""
+        self._veto_retained_retry()
         if self.interactive_session is not None:
             await self.interactive_session.close()
 
@@ -572,20 +700,39 @@ class WatchSession:
                     if self.draft_storage is not None:
                         await self.draft_storage.async_close()
                 finally:
-                    if self.observations is not None:
-                        await self.observations.async_close()
+                    try:
+                        if self.clock_safety is not None:
+                            await self.clock_safety.async_close()
+                    finally:
+                        if self.observations is not None:
+                            await self.observations.async_close()
+
+
+def _automatic_mode(options):
+    enabled = tuple(options.get(key, False) for key in AUTO_READ_OPTION_KEYS)
+    if any(type(value) is not bool for value in enabled) or sum(enabled) > 1:
+        raise ConfigEntryError('Invalid automatic read options')
+    return next((mode for mode, value in zip(('steps', 'all', 'retained', 'observe'), enabled)
+                 if value), None)
+
+
+def _load_madrid_handoff_rules():
+    # The first import can read module files, so do it in the same worker as TZif.
+    from .native_clock_edit import madrid_binding
+
+    return madrid_binding()
 
 
 async def async_setup_entry(hass, entry):
     manager = WatchSession(hass, entry.data['address'], identity=entry.unique_id, entry=entry)
     entry.runtime_data = manager
     cancel_update = None
-    cancel_stop = None
+    forwarding = False
     try:
-        modes = tuple(entry.options.get(key, False) for key in AUTO_READ_OPTION_KEYS)
-        if any(type(value) is not bool for value in modes) or sum(modes) > 1:
-            from homeassistant.exceptions import ConfigEntryError
-            raise ConfigEntryError('Invalid automatic read options')
+        _automatic_mode(entry.options)
+        from .clock_write_safety import ClockWriteSafety
+        manager.clock_safety = ClockWriteSafety(hass, entry)
+        await manager.clock_safety.async_load()
         from .alarm_write_safety import AlarmWriteSafety
         manager.alarm_safety = AlarmWriteSafety(hass, entry)
         await manager.alarm_safety.async_load()
@@ -594,6 +741,17 @@ async def async_setup_entry(hass, entry):
         await manager.draft_storage.async_load_into(manager.alarm_draft)
         manager.observations = EntryObservations(hass, entry.entry_id, manager.address, entry)
         await manager.observations.async_load_into(manager)
+
+        # Existing manual-only reloads initiated during STOP do not need
+        # a proof. They must not acquire an automatic observer below.
+        stopping_before_proof = hass.is_stopping
+        if not stopping_before_proof:
+            # OptionsFlow can enable retained mode even during platform
+            # forwarding. Warm the same proof off-loop for any starting mode
+            # so committing the latest options never needs another await.
+            manager._madrid_handoff_rules = await hass.async_add_executor_job(_load_madrid_handoff_rules)
+            if hass.is_stopping:
+                raise ConfigEntryError('Home Assistant stopped during Casio setup')
 
         async def stop_session(_event):
             await manager.shutdown()
@@ -604,14 +762,17 @@ async def async_setup_entry(hass, entry):
         except BaseException:
             cancel_stop()
             raise
+        forwarding = True
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-        if any(modes):
+        if manager.closed or entry.runtime_data is not manager:
+            raise ConfigEntryError('Casio setup owner is no longer active')
+        mode = _automatic_mode(entry.options)
+        if mode is not None:
+            if stopping_before_proof or hass.is_stopping:
+                raise ConfigEntryError('Home Assistant stopped during Casio setup')
             from .auto_read import AutoStepReader
 
-            manager.auto_reader = AutoStepReader(hass, entry, manager, mode=(
-                'observe' if entry.options.get('observe_windows') is True else
-                'retained' if entry.options.get('auto_connect_retained') is True else
-                'all' if entry.options.get('auto_read_all') is True else 'steps'))
+            manager.auto_reader = AutoStepReader(hass, entry, manager, mode=mode)
             manager.auto_reader.start()
         cancel_update = entry.add_update_listener(_async_options_updated)
         entry.async_on_unload(cancel_update)
@@ -621,9 +782,10 @@ async def async_setup_entry(hass, entry):
         try:
             await manager.shutdown()
         finally:
-            # HA processes entry on_unload callbacks on failed setup, but does
-            # not forward platform unloads for us after partial setup.
-            await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+            if forwarding:
+                # HA processes entry on_unload callbacks on failed setup, but
+                # does not forward platform unloads for us after partial setup.
+                await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
         raise
     return True
 
@@ -640,6 +802,11 @@ async def async_remove_entry(hass, entry):
         await manager.alarm_safety.async_remove()
     else:
         await AlarmWriteSafety(hass, entry).async_remove()
+    from .clock_write_safety import ClockWriteSafety
+    if isinstance(manager, WatchSession) and manager.clock_safety is not None:
+        await manager.clock_safety.async_remove()
+    else:
+        await ClockWriteSafety(hass, entry).async_remove()
 
 
 async def _async_options_updated(hass, entry):

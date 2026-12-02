@@ -23,6 +23,13 @@ from tests.protocol.test_native_alarm_adapter import metadata as alarm_metadata
 from tests.protocol.test_daily_history import history_record
 from custom_components.casio_abl100.transport import START
 
+
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
 BUTTON = 'button.casio_abl_100we_read_steps'
 SENSOR = 'sensor.casio_abl_100we_steps_today'
 
@@ -129,7 +136,7 @@ async def armed(steps):
 async def test_real_step_button_waits_for_fresh_exact_advert_then_publishes_history(steps):
     registry = er.async_get(steps.hass)
     ids = {e.entity_id: (e.unique_id, e.device_id) for e in registry.entities.values() if e.config_entry_id == steps.watch.entry_id}
-    assert len(ids) == 11 + 4 + 4 + 4 + 13 + 1 and len({x[1] for x in ids.values()}) == 1
+    assert len(ids) == 11 + 4 + 4 + 4 + 13 + 1 + len(CLOCK_KEYS) and len({x[1] for x in ids.values()}) == 1
     from tests.ha.test_zone_entities import assert_zone_addition
     assert_zone_addition(steps.hass, steps.watch)
     assert not steps.wire.calls

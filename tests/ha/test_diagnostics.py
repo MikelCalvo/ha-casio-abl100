@@ -22,7 +22,11 @@ async def test_diagnostics_are_bounded_and_do_not_include_mac_or_payload():
     setattr(manager, 'private_canary', 'PRIVATE_ALARM_CANARY')
     result = await async_get_config_entry_diagnostics(None, SimpleNamespace(runtime_data=manager, data={'address': manager.address}))
     serialized = json.dumps(result)
-    assert set(result) == {'model', 'has_successful_read', 'last_sync', 'record_date', 'fresh', 'window_observation'}
+    assert set(result) == {'model', 'has_successful_read', 'last_sync', 'record_date', 'fresh',
+                               'interactive_failure', 'window_observation'}
+    assert result['interactive_failure'] == dict(
+        state='no_controller', source=None, exception_class=None, exception_code=None,
+        failure_phase='unknown', native_stage=None, native_status=None)
     assert all(token not in serialized for token in (
         'AA:BB', 'PRIVATE', '23:59', '09:30', 'alarm_snapshot',
         'alarm_last_sync', 'alarms_fresh', 'flags', 'aux', 'hourly_signal',

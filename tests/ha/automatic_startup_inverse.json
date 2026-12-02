@@ -1,0 +1,62 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "c6a1ba1401b9a585ab1559158f801a559d4b9350684b1d7c24c630bae9958e44",
+    "candidate_sha256": "ad9b75bbca473d3b5cac3a1efacbb95080cf94aa4da82df1427e8680fb1c3f2f",
+    "hunks": [
+      [
+        10,
+        11,
+        "6daca2ebbec46b35cfcfdaa0c3fc5f724010150bcb427ef53c60c07907920b0f",
+        "from homeassistant.exceptions import HomeAssistantError\n"
+      ],
+      [
+        709,
+        718,
+        "01f15a380357c9f36de4acddf7e83182b7558153d8a68fadcc6805979c1ee879",
+        ""
+      ],
+      [
+        722,
+        723,
+        "999d7424b874a41b6e90d7c16b11ede227fd20d13ba17c5f4f3b6a563ed376e9",
+        "    cancel_stop = None\n"
+      ],
+      [
+        724,
+        725,
+        "adc60edf94afdda3871472a7162c300c0d65d7abf10c51fcda71cb6b72d39626",
+        "        modes = tuple(entry.options.get(key, False) for key in (\n            'auto_read_steps', 'auto_read_all', 'auto_connect_retained'))\n        if any(type(value) is not bool for value in modes) or sum(modes) > 1:\n            from homeassistant.exceptions import ConfigEntryError\n            raise ConfigEntryError('Invalid automatic read options')\n"
+      ],
+      [
+        737,
+        749,
+        "0082bb3568ebca9324dc52bc1baee6e1070e23eb0ba9edbddf2e02b14ed79005",
+        ""
+      ],
+      [
+        758,
+        759,
+        "6405af716c60fb1dee0d483e79074a3f9cc13e3bb2ff4c20cbf8ed6f68cfba4b",
+        ""
+      ],
+      [
+        760,
+        766,
+        "8f35f4baeaa8a6db44556b348215e706c610495a42fec728602de280699907b9",
+        "        if any(modes):\n"
+      ],
+      [
+        768,
+        769,
+        "bb817960fa3ce7b2776b627e4c1eb8f8909f34765338d9980660a56efcc11c11",
+        "            if modes[2]:\n                # Load the same cached TZif proof the native writer requires\n                # off-loop, before the retained observer can offer a handoff.\n                from .native_clock_edit import madrid_binding\n                manager._madrid_handoff_rules = await hass.async_add_executor_job(madrid_binding)\n            manager.auto_reader = AutoStepReader(hass, entry, manager, mode=(\n                'retained' if entry.options.get('auto_connect_retained') is True else\n                'all' if entry.options.get('auto_read_all') is True else 'steps'))\n"
+      ],
+      [
+        778,
+        782,
+        "111dae307bcec309bb7f324eaa1369dc9cf8fa6a73c97a6ca392b95a0c7fbbc6",
+        "            # HA processes entry on_unload callbacks on failed setup, but does\n            # not forward platform unloads for us after partial setup.\n            await hass.config_entries.async_unload_platforms(entry, PLATFORMS)\n"
+      ]
+    ]
+  }
+}

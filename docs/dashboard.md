@@ -40,9 +40,7 @@ python3 tools/generate_dashboard.py examples/dashboard-registry.synthetic.json \
   --entry-id selected-entry --language en --output my-example.yaml
 ```
 
-`examples/dashboard.synthetic.es.yaml` is the actual generated Spanish output
-from that fixture. Its fictional entities will not work in your HA: regenerate
-from your own export rather than guessing translated entity names.
+[`examples/dashboard.synthetic.es.yaml`](../examples/dashboard.synthetic.es.yaml) is the generated example. Its entity IDs are fictional. Generate a copy from your own registry export.
 
 ## Exact input and selection contract
 
@@ -65,7 +63,7 @@ are not supported. Each required selected row must include `config_entry_id`,
 Other fields are ignored.
 
 Explicitly choose the `config_entry_id` on the intended watch's
-`platform: "casio_abl100"` rows, not its MAC address. All **36 current entities**
+`platform: "casio_abl100"` rows, not its MAC address. All **36 original entities**
 are required and must be enabled. The tool never enables them: review a disabled
 entity intentionally and re-export if appropriate. Registry-enabled is not the
 same as available: entities may be `unknown`/`unavailable` until a successful read
@@ -92,73 +90,35 @@ only selected entity IDs, not MAC/unique-ID/registry internals. **It does not
 anonymize entity IDs themselves**: private information you put in an ID remains
 in its reference. Review both input and output before sharing.
 
-## Streamlined daily view
+## Daily view
 
-The main view contains connection, activity and alarm editing, without raw phase/attribute tables. **Watch information** opens a separate subview for observations, tools and diagnostics.
+There is one **Watch** page. It shows connection status, today’s steps, and the five alarms. **Beep on the hour** is the watch’s hourly chime. **Send changes** applies the alarms and chime together; **Discard** only clears the local edits. Changing the appearance of the dashboard does not remove entity IDs or Recorder history.
 
-With the optional listening `switch` installed, one contextual control says **Start listening** when stopped or **Stop connection and listening** when enabled. Listening cannot wake the watch: open CNCT on it. Retained mode refreshes data every 30 seconds while the original link remains available. Stop disables the saved preference and requests cleanup of that session.
+Where supported, the three shortcuts open the stock time zone and 12/24-hour controls. Selecting a primary zone also sets the watch to Home Assistant’s current time. Read the confirmation before making a change.
 
-Alarm edits are local. **Send changes** asks for confirmation and requires an existing connection; it never connects or applies automatically. Backend errors distinguish disconnected, busy, empty, conflict and pending reconciliation. **Discard** removes local changes, not changes already sent or uncertainty. Draft persistence belongs to the installed integration version, not this generator.
+**Automatic time sync** turns the watch’s own time adjustment on or off. **Minute of the sync** is the minute past the hour (0–59), not an hourly schedule in Home Assistant. Connect manually and make the edit before **Refresh watch data**. The status shows the last observed value, not one guessed from a command. If the setting needs verification, the editors give way to **Verify time sync** on a usable manual connection. See the [clock recovery guide](auto-time-setting.md) before repeating any change.
 
-Older 36-entity exports keep manual Connect/Close compatibility. If the optional `watch_connection` row exists it must be an enabled `switch` with the same identity prefix; the generator never invents or enables it. All original 36 identities remain required. The modern integration adds one entity rather than replacing them.
-
-The primary view uses stock cards, vertical/horizontal stacks, conditional cards and read-only text templates. No template invokes a service. The detailed descriptions below belong to the information subview. The graph remains Recorder observations, not an imported daily archive.
-
-## What the cards mean
-
-- **Connection:** `interactive_connected`, `phase`, `link_state`, `usable`,
-  `wait_expires_at`, `idle_expires_at`, `session_expires_at`, `operation_result`,
-  `group_results`, `cleanup_result`, `close_reason` and public failure diagnostics.
-  Connect / Refresh / Close are distinct explicit actions. Connect may be bounded
-  by the installed mode's timers. This source also offers opt-in retained mode;
-  source validation, installation and physical acceptance are separate. See the
-  [retained-session guide](automatic-retained-session.es.md).
-- **Read All — one shot:** distinct from Refresh. Starts one read operation,
-  not a subscription or automatic polling; unavailable while an interactive
-  session reserves the connection. Separate group read buttons are also included.
-- **Observed alarms:** five read-only time sensors with `enabled` and `fresh`,
-  observed hourly signal and last successful alarm read, separate from drafts.
-- **Local drafts:** five `time` and five `switch` entities plus SIG. Changing
-  drafts **does not touch the watch**. `pending`, `observed_value`, `observed_at`
-  and `observed_fresh` distinguish intent from observation. Apply explicitly
-  writes and verifies; Discard clears intent, not already-submitted writes.
-  `draft_pending`, revisions, `apply_phase`, `apply_result`, `write_submitted`,
-  `needs_reconciliation`, `verified_at` and `cleanup_result` are actual control
-  attributes. The durable uncertain-write barrier may require a reconciliation
-  read. Discard does not remove that barrier; do not retry blindly. Alarm
-  enabling/SIG remain physically unverified. See the
-  [editor contract](native-alarm-editing.md).
-- **Steps:** `steps_today`, `record_date`, `fresh`, last successful step read.
-  The graph shows **HA Recorder observations, NOT imported watch daily history
-  or backfilled samples**. Recorder must include this entity. No dates or zeroes
-  are invented; the `daily_history` attribute is not treated as Recorder samples.
-- **Time zones/settings/timer:** observed configuration, last-read timestamps
-  and freshness where actually provided. Standard offsets/configured DST are not
-  necessarily current effective offsets. Encoded timer duration **is not a
-  running countdown**. No live clock, time synchronization or generic write
-  service is provided. `fresh` is not an age-limit guarantee.
-
-Without data, HA may display unknown, unavailable or `—` for attributes not yet
-published by the producer. This is not zero or a successful read. HA updates the
-states/attributes; the dashboard does not synthesize clocks.
-
-**Automatic mode:** the modern listening switch is an explicit user action. Generating or opening this dashboard never enables it or silently changes options.
+The native device page keeps **Listen for the watch**, on-demand readings and technical details. Listening collects data in Home Assistant; it is not the watch’s time adjustment. In the single-cycle integration, each admitted automatic link reads once and closes. See [the dashboard guide](public-dashboard.md#english) for the controls at a glance.
 
 ## Verification and limits
 
 Keep stub-based and real HA suites in separate processes:
 
 ```sh
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -B -m pytest -p no:cacheprovider -q \
-  tests/dashboard/test_generator.py tests/dashboard/test_generator_safety.py
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONDONTWRITEBYTECODE=1 python -B -m pytest \
+  -p no:cacheprovider -q tests/dashboard \
+  --ignore=tests/dashboard/test_dashboard_runtime.py \
+  --ignore=tests/dashboard/test_friendly_templates_runtime.py
+# Set CASIO_FRONTEND_SOURCE and TYPESCRIPT_PATH to include the compact frontend gate.
 # Development interpreter with HA 2026.9.4 and its pytest plugin:
 env -u PYTHONOPTIMIZE -u PYTEST_DISABLE_PLUGIN_AUTOLOAD \
   PYTHONDONTWRITEBYTECODE=1 PYTHONPATH='' python -B -m pytest \
-  -p no:cacheprovider -o asyncio_mode=auto -q tests/dashboard/test_dashboard_runtime.py
+  -p no:cacheprovider -o asyncio_mode=auto -q \
+  tests/dashboard/test_dashboard_runtime.py tests/dashboard/test_friendly_templates_runtime.py
 ```
 
 The composition test uses existing native fixtures and HA's actual registry row
-formatter, sets up two entries, renames all 36 selected entities, changes
+formatter, sets up two entries, renames all selected entities, changes
 transport without changing identity, reloads and exercises API/CLI. Only the
 external exchange is synthetic: no real BLE/ESP or dashboard installation.
 
@@ -170,9 +130,22 @@ It needs TypeScript and an upstream source copy containing the files listed in
 `tests/dashboard/frontend-manifest.json`; it verifies their SHA-256 hashes first:
 
 ```sh
-node tests/dashboard/check_frontend.cjs /path/to/frontend examples/dashboard.synthetic.es.yaml
+node tests/dashboard/check_frontend.cjs /path/to/frontend my-example.yaml
 # Set TYPESCRIPT_PATH to the typescript module if Node cannot resolve it.
 ```
+
+The compact-selector gate is `tests/dashboard/test_compact_frontend.py`, using
+that same source directory via `CASIO_FRONTEND_SOURCE` and TypeScript via
+`TYPESCRIPT_PATH`. It additionally pins the native select, more-info routing and
+information-only row sources. It executes stock button configuration/render,
+tap dispatch, confirmation acceptance/cancellation, and native chooser handling:
+no render/open writes; unchanged/missing/invalid choices are ignored; one explicit
+new choice targets only its selected entity. UI/transport adapters are inert.
+The older `check_frontend.cjs` command above is legacy-only, not the compact
+selector gate. It currently fails on both baseline and candidate at its stale
+conditional-domain assertion (it excludes a valid button availability condition);
+this is a harness defect, not a generator/frontend rejection. Use the Python
+compact gate for the three selectors; no passing legacy JS gate is claimed.
 
 This gate is **structural/action composition, not visual E2E**. Separately, an
 authentic legacy-36 registry preview was inspected in desktop and 390px browser

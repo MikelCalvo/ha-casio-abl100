@@ -9,9 +9,10 @@ from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.casio_abl100.diagnostics import async_get_config_entry_diagnostics
 from tests.ha.test_native_alarm_runtime import native, TARGET
-from tests.ha.test_unified_sync_runtime import unified
+from tests.ha.test_unified_sync_runtime import QUERIES, unified
 from tests.ha.test_auto_unified_admission_runtime import producer, ProducerWire
-from tests.ha.test_auto_unified_runtime import keys
+from tests.ha.test_auto_unified_runtime import CLOCK_KEYS, keys
+from tests.ha.test_auto_retained_runtime import clock, enable, initial, queries
 
 
 async def observe(p):
@@ -47,6 +48,42 @@ async def test_listening_switch_clears_observe_for_start_and_explicit_stop(produ
     assert not p.wire.calls
 
 
+async def test_observe_retained_observe_preserves_registry_and_restores_last_read(producer):
+    p = producer
+    ids = keys(p)
+    retired = await observe(p)
+    p.wire.raw()
+    assert (await summary(p))['raw_record_count'] == 1 and not p.wire.calls
+
+    retained = await enable(p)
+    assert retired._stopped and retired.window_observation()['coverage_since_utc'] is None
+    assert await summary(p) is None and keys(p) == ids
+    # The scanner's last cached RAW belongs to the passive burst and may
+    # suppress active admission after reload. Present a later live burst.
+    with clock(retained._clock + 31):
+        controller = await initial(p, retained)
+    assert queries(p) == list(QUERIES)
+    assert [p.wire.stage(call) for call in p.wire.calls].count('disconnect') == 1
+    assert not p.session.tasks and not p.session.lock.locked()
+    last_read = p.session.last_sync
+    calls = list(p.wire.calls)
+    assert last_read is not None and p.session.fresh
+
+    form = await p.hass.config_entries.options.async_init(p.watch.entry_id)
+    result = await p.hass.config_entries.options.async_configure(form['flow_id'], {
+        'observe_windows': True, 'auto_connect_retained': False})
+    assert result['type'] is FlowResultType.CREATE_ENTRY
+    await p.hass.async_block_till_done()
+    p.session = p.watch.runtime_data
+    current = p.session.auto_reader
+    assert current.mode == 'observe' and retained._stopped and controller.root.done()
+    assert (await summary(p))['raw_record_count'] == 0
+    assert p.session.last_sync == last_read and not p.session.fresh
+    p.wire.raw()
+    assert (await summary(p))['raw_record_count'] == 1
+    assert keys(p) == ids and p.wire.calls == calls and not p.session.tasks
+
+
 async def summary(p):
     return (await async_get_config_entry_diagnostics(p.hass, p.watch))['window_observation']
 
@@ -80,7 +117,7 @@ async def test_explicit_observe_captures_raw_without_any_native_io(producer):
     assert before['coverage_since_utc'] <= burst['first_seen_utc'] <= burst['last_seen_utc']
     for key in ('coverage_since_utc', 'observation_started_utc'):
         assert datetime.fromisoformat(captured[key]).tzinfo == timezone.utc
-    assert keys(p) == ids and len(ids) == 37
+    assert keys(p) == ids and len(ids) == 37 + len(CLOCK_KEYS) == 50
     assert not p.wire.calls and not p.session.tasks and reader._task is None
     assert reader._last_seen is None and reader._claimed is False
     assert reader._pending_admission is reader._retained_admission is None

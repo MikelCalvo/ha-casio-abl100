@@ -93,7 +93,11 @@ function checkCard(card) {
       assert(Array.isArray(card.conditions) && card.conditions.length > 0);
       for (const condition of card.conditions) {
         assert.equal(condition.condition, 'state');
-        assert.match(condition.entity, /^(switch|binary_sensor)\.[a-z0-9_]+$/);
+        assert(context.isValidEntityId(condition.entity), 'Stock state conditions take an entity ID');
+        if (condition.entity.startsWith('button.')) {
+          assert.equal(condition.entity, card.card.entity);
+          assert.equal(condition.state_not, 'unavailable');
+        }
         assert(condition.state !== undefined || condition.state_not !== undefined);
       }
       checkCard(card.card);
@@ -110,6 +114,11 @@ function checkCard(card) {
       }
     }
     if (card.type === 'button') {
+      if (instance._config.tap_action.action === 'more-info') {
+        assert.match(card.entity, /^(select|number)\./);
+        assert(instance._config.tap_action.confirmation.text);
+        return;
+      }
       assert.equal(instance._config.tap_action.action, 'toggle');
       const calls = [];
       const hass = {states: {[card.entity]: {state: 'unknown'}},

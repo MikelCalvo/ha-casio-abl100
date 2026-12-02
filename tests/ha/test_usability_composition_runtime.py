@@ -1,4 +1,11 @@
 """Offline full-stack composition; only external native wire is synthetic."""
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 
 import asyncio
 import importlib.util
@@ -23,7 +30,7 @@ from tests.ha.test_native_alarm_runtime import (
     SOURCE,
     TARGET,
 )
-from tests.ha.test_unified_sync_runtime import unified as unified, QUERIES
+from tests.ha.test_unified_sync_runtime import unified as unified, QUERIES, drive
 from tests.ha.test_auto_unified_admission_runtime import producer as producer
 
 
@@ -117,9 +124,12 @@ async def test_retained_read_archive_dashboard_release_and_reload_compose(
         p.wire.raw()
         await spin_until(lambda: observer._task is None)
         controller = p.session.interactive_session
-        assert controller is not None and controller.usable
+        assert controller is not None and not controller.usable
+        assert controller.phase == "closed" and controller.close_reason == "completed"
+        assert controller.operation_result == "success" and controller.cleanup_result == "success"
         assert controller.idle_expires_at is controller.session_expires_at is None
-        assert controller.root in p.session.tasks and p.session.lock.locked()
+        assert controller.root.done() and not p.session.tasks and not p.session.lock.locked()
+        assert len([x for x in p.wire.calls if p.wire.stage(x) == "disconnect"]) == 1
         requests = [x for x in p.wire.calls if isinstance(x, BluetoothGATTWriteRequest)]
         assert [bytes(x.data) for x in requests] == list(QUERIES)
         assert len([x for x in p.wire.calls if p.wire.stage(x) == "connect"]) == 1
@@ -133,7 +143,7 @@ async def test_retained_read_archive_dashboard_release_and_reload_compose(
             for e in registry.entities.values()
             if e.config_entry_id == p.watch.entry_id
         ]
-        assert len(entries) == 37
+        assert len(entries) == 37 + len(CLOCK_KEYS)
         for index, entry in enumerate(sorted(entries, key=lambda e: e.unique_id)):
             registry.async_update_entity(
                 entry.entity_id, new_entity_id=f"{entry.domain}.composed_watch_{index}"
@@ -163,26 +173,18 @@ async def test_retained_read_archive_dashboard_release_and_reload_compose(
             for e in registry.entities.values()
             if e.config_entry_id == other_watch.entry_id
         }
-        assert len(foreign) == 37 and not set(refs(panel)) & foreign
+        assert len(foreign) == 37 + len(CLOCK_KEYS) and not set(refs(panel)) & foreign
         for entity_id in refs(panel):
             assert p.hass.states.get(entity_id) is not None
         refresh = next(
             e.entity_id for e in selected if e.unique_id.endswith("_read_interactive")
         )
+        before_refresh = len(p.wire.calls)
         await p.hass.services.async_call(
             "button", "press", {"entity_id": refresh}, blocking=True
         )
-        assert controller is p.session.interactive_session and controller.usable
-        assert len([x for x in p.wire.calls if p.wire.stage(x) == "connect"]) == 1
-        assert [
-            bytes(x.data)
-            for x in p.wire.calls
-            if isinstance(x, BluetoothGATTWriteRequest)
-        ] == list(QUERIES) * 2
-        p.wire.emit(BluetoothDeviceConnectionResponse(address=TARGET, connected=False))
-        await controller._join()
-        assert controller.phase == "closed" and controller.close_reason == "link_lost"
-        assert controller.cleanup_result == "success" and not p.session.tasks
+        assert controller is p.session.interactive_session and not controller.usable
+        assert len(p.wire.calls) == before_refresh  # A closed automatic link is not reused.
         now[0] += 1
         p.wire.raw()  # Queued old closing burst never recaptures the watch.
         await asyncio.sleep(0)
@@ -190,21 +192,38 @@ async def test_retained_read_archive_dashboard_release_and_reload_compose(
         now[0] += 31
         p.wire.raw()  # A genuinely later quiet-separated window is admitted.
         await spin_until(lambda: observer._task is None)
-        assert (
-            p.session.interactive_session is not controller
-            and p.session.interactive_session.usable
-        )
+        successor = p.session.interactive_session
+        assert successor is not None and successor is not controller
+        assert successor.phase == "closed" and successor.close_reason == "completed"
+        assert successor.operation_result == successor.cleanup_result == "success"
         assert len([x for x in p.wire.calls if p.wire.stage(x) == "connect"]) == 2
+        assert len([x for x in p.wire.calls if p.wire.stage(x) == "disconnect"]) == 2
+        assert [bytes(x.data) for x in p.wire.calls if isinstance(x, BluetoothGATTWriteRequest)] == list(QUERIES) * 2
         await p.hass.async_block_till_done()
         archived = dict(p.hass.states.get(steps).attributes["archived_daily_steps"])
         original_last_sync = p.session.last_sync
         assert original_last_sync is not None
-        close = next(
-            e.entity_id for e in selected if e.unique_id.endswith("_close_interactive")
-        )
-        await p.hass.services.async_call(
-            "button", "press", {"entity_id": close}, blocking=True
-        )
+        # Test manual ownership separately: a real Connect/button can open a
+        # link; its explicit Refresh remains possible and does not auto-close it.
+        connect = next(e.entity_id for e in selected if e.unique_id.endswith("_connect_interactive"))
+        connecting = asyncio.create_task(p.hass.services.async_call(
+            "button", "press", {"entity_id": connect}, blocking=True
+        ))
+        now[0] += 1
+        await drive(connecting, p)
+        manual = p.session.interactive_session
+        assert manual is not None and manual is not successor and manual.usable and manual.admission is None
+        await p.hass.services.async_call("button", "press", {"entity_id": refresh}, blocking=True)
+        assert manual.usable and p.session.interactive_session is manual
+        assert [bytes(x.data) for x in p.wire.calls if isinstance(x, BluetoothGATTWriteRequest)] == list(QUERIES) * 3
+        p.wire.emit(BluetoothDeviceConnectionResponse(address=TARGET, connected=False))
+        await manual._join()
+        assert manual.phase == "closed" and manual.close_reason == "link_lost"
+        assert manual.cleanup_result == "success"
+        await p.hass.async_block_till_done()
+        original_last_sync = p.session.last_sync
+        assert original_last_sync is not None
+        archived = dict(p.hass.states.get(steps).attributes["archived_daily_steps"])
     # An unresolved safety record is separate from disposable drafts and archive
     # storage. An options reload must neither clear it nor trigger native IO.
     safety = p.session.alarm_safety

@@ -586,10 +586,102 @@ HISTORY_INVERSE = {'sensor.py': {'baseline_sha256': '526de558230d0f7ece094859476
                                 '            self._groups = {**self._groups, group: encoded}\n']]}}
 
 
-def observer_recovery_source(name):
-    """Invert only the recovery delta; all historical pins still apply."""
+# Initial callback telemetry: exact inverse to0653f601 before all old pins.
+INITIAL_CONNECT_INVERSE = {
+    'native_interactive.py': {
+        'baseline_sha256': 'c6596fe667c8d5885800db44f3c5796948a1be540bd9cc43ab0b3fb9a19f3b30',
+        'hunks': [[532, 536, 'b7ce43fa66aecb3ad25aa6ca6f044420d58a5695a79940cccd8be314cc6f062b', '']],
+    },
+    'binary_sensor.py': {
+        'baseline_sha256': 'd8982470523e3fceeb23f513948d8e0f323ad1eefb58ca1b42286d7ec4874b7f',
+        'hunks': [[77, 79, '2b584f34d702c14406ccd101ec2298f8d63c2d58c6b3f8149615900fae705fe1',
+                   "        attrs.update(failure_kind='native_link_loss' if fault is not None else None,\n"]],
+    },
+    'diagnostics.py': {
+        'baseline_sha256': '835316a7fe8d628d052bd9813cb7ce76499d77f912536ef4afc12644b7927f99',
+        'hunks': [[11, 12, 'd964829bab593269ca56ab48194e08c9e654a55cc173a43d74a0fd93c1419e02', ''],
+                  [45, 50, 'd55459bbd68bb4898d951c7a89466e3b8cc7cfb42c644484aa47b35163f4c196', ''],
+                  [51, 52, '0e3438ebb8b48d92c6c2f3e5da2edf2a2947f7bf1bed0bae4d2ae364b3b7cdce',
+                   "    'unknown', 'other', 'primary_notify', 'primary_cccd',\n"],
+                  [81, 82, '84b481e48edb38b1a91ec615243af72e9ddb35eaa226e90399bbfc16d9b94b0f',
+                   '        if type(error) is RuntimeError:\n'],
+                  [84, 92, 'd7bbf31274d6b6f80fbaf0c2a38e221db8f713f6cb7512debea281fdf214a934',
+                   "                result['exception_code'] = _RUNTIME_ERROR_CODES.get(args[0])\n"],
+                  [95, 99, '42a22ffb6b5bcaafdbf8b921818b0db5d2b32d1c2537f1e6993ed4dd2ad279e0',
+                   "        result.update(state='native_link_loss', source='native_interactive.native_fault',\n"]],
+    },
+}
+
+
+AUTO_TIME_FILES = set(['__init__.py', 'clock_editing.py', 'clock_write_safety.py', 'native_clock_edit.py', 'native_interactive.py', 'native_sync.py', 'number.py', 'select.py', 'settings_write.py', 'strings.json', 'translations/en.json', 'translations/es.json'])
+
+
+def apply_retained_inverse(source, name, oracle):
+    baseline = oracle['baseline_sha256']
+    if digest(source.encode()) == baseline:
+        return source
+    if 'candidate_sha256' in oracle:
+        assert digest(source.encode()) == oracle['candidate_sha256'], name
+    lines = source.splitlines(keepends=True)
+    for start, end, expected_hash, original in reversed(oracle['hunks']):
+        assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+        lines[start:end] = original.splitlines(keepends=True)
+    restored = ''.join(lines)
+    assert digest(restored.encode()) == baseline, name
+    return restored
+
+
+def apply_union_inverse(name, track, paths):
+    """Require exact composed bytes before reconstructing one pinned parent."""
     source = (ROOT / name).read_text()
-    oracle = json.loads(Path(__file__).with_name('observer_recovery_inverse.json').read_text()).get(name)
+    oracle = json.loads(Path(__file__).with_name(f'public_category_union_to_{track}_inverse.json').read_text())
+    assert set(oracle) == paths
+    if name not in oracle:
+        return source
+    pins = oracle[name]
+    assert set(pins) == {'baseline_sha256', 'candidate_sha256', 'hunks'}
+    assert digest(source.encode()) == pins['candidate_sha256'], name
+    assert pins['candidate_sha256'] != pins['baseline_sha256'] and pins['hunks'], name
+    previous_end = 0
+    for start, end, hunk_hash, original in pins['hunks']:
+        assert 0 <= previous_end <= start <= end <= len(source.splitlines()), (name, start)
+        assert len(hunk_hash) == 64 and isinstance(original, str)
+        previous_end = end
+    return apply_retained_inverse(source, name, pins)
+
+
+LOCAL_UNION_PATHS = {
+    '__init__.py', 'auto_read.py', 'config_flow.py', 'diagnostics.py', 'strings.json',
+    'switch.py', 'translations/en.json', 'translations/es.json',
+}
+PUBLIC_UNION_PATHS = {
+    '__init__.py', 'auto_read.py', 'diagnostics.py', 'strings.json',
+    'translations/en.json', 'translations/es.json',
+}
+
+
+def local_category_union_source(name):
+    return apply_union_inverse(name, 'local', LOCAL_UNION_PATHS)
+
+
+def public_observer_union_source(name):
+    return apply_union_inverse(name, 'public', PUBLIC_UNION_PATHS)
+
+
+def test_union_inverse_restores_exact_6cc8c72():
+    for name in LOCAL_UNION_PATHS:
+        local_category_union_source(name)
+
+
+def test_union_inverse_restores_exact_public_7e7a4b8_observer():
+    for name in PUBLIC_UNION_PATHS:
+        public_observer_union_source(name)
+
+
+def public_observer_recovery_source(name):
+    """Invert only the recovery delta; all historical pins still apply."""
+    source = public_observer_union_source(name)
+    oracle = json.loads(Path(__file__).with_name('public_observer_recovery_inverse.json').read_text()).get(name)
     if oracle is not None:
         lines = source.splitlines(keepends=True)
         for start, end, expected_hash, original in reversed(oracle['hunks']):
@@ -601,15 +693,15 @@ def observer_recovery_source(name):
 
 
 def test_observer_recovery_inverse_restores_exact_18faac1():
-    oracle = json.loads(Path(__file__).with_name('observer_recovery_inverse.json').read_text())
+    oracle = json.loads(Path(__file__).with_name('public_observer_recovery_inverse.json').read_text())
     assert set(oracle) == {'auto_read.py', 'native_alarms.py'}
     for name in oracle:
-        observer_recovery_source(name)
+        public_observer_recovery_source(name)
 
 
 def window_capture_source(name):
     """Restore byte-exact e9a3855 before any historical inverse."""
-    source = observer_recovery_source(name)
+    source = public_observer_recovery_source(name)
     oracle = json.loads(Path(__file__).with_name('window_capture_inverse.json').read_text()).get(name)
     if oracle is not None:
         lines = source.splitlines(keepends=True)
@@ -646,8 +738,308 @@ def test_window_capture_exact_outer_keys_hunks_and_e9a3855_bytes():
         assert digest(window_capture_source(name).encode()) == expected_hash
 
 
+def device_categories_source(name):
+    """Undo only the category metadata before checking the earlier source pins."""
+    source = local_category_union_source(name)
+    oracle = json.loads(Path(__file__).with_name('device_categories_inverse.json').read_text())
+    assert set(oracle) == {'binary_sensor.py', 'button.py', 'clock_editing.py', 'sensor.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_device_categories_inverse_restores_6623db8():
+    oracle = json.loads(Path(__file__).with_name('device_categories_inverse.json').read_text())
+    for name, pins in oracle.items():
+        assert digest((ROOT / name).read_bytes()) == pins['candidate_sha256']
+        assert digest(device_categories_source(name).encode()) == pins['baseline_sha256']
+
+
+def automatic_startup_offloop_source(name):
+    source = device_categories_source(name)
+    oracle = json.loads(Path(__file__).with_name('automatic_startup_offloop_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_automatic_startup_offloop_inverse_restores_4dfedde():
+    oracle = json.loads(Path(__file__).with_name('automatic_startup_offloop_inverse.json').read_text())
+    for name in oracle:
+        assert digest(device_categories_source(name).encode()) == oracle[name]['candidate_sha256']
+        restored = automatic_startup_offloop_source(name)
+        assert digest(restored.encode()) == oracle[name]['baseline_sha256']
+        assert apply_retained_inverse(restored, name, oracle[name]) == restored
+
+
+def automatic_startup_source(name):
+    source = automatic_startup_offloop_source(name)
+    oracle = json.loads(Path(__file__).with_name('automatic_startup_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_automatic_startup_inverse_restores_f46a94f():
+    oracle = json.loads(Path(__file__).with_name('automatic_startup_inverse.json').read_text())
+    for name in oracle:
+        assert digest(automatic_startup_offloop_source(name).encode()) == oracle[name]['candidate_sha256']
+        restored = automatic_startup_source(name)
+        assert digest(restored.encode()) == oracle[name]['baseline_sha256']
+        assert apply_retained_inverse(restored, name, oracle[name]) == restored
+
+
+def automatic_clock_preflight_source(name):
+    source = automatic_startup_source(name)
+    oracle = json.loads(Path(__file__).with_name('automatic_clock_preflight_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py', 'clock_write.py', 'native_clock_edit.py', 'native_interactive.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_automatic_clock_preflight_inverse_restores_275ebd9():
+    oracle = json.loads(Path(__file__).with_name('automatic_clock_preflight_inverse.json').read_text())
+    for name in oracle:
+        assert digest(automatic_startup_source(name).encode()) == oracle[name]['candidate_sha256']
+        restored = automatic_clock_preflight_source(name)
+        assert digest(restored.encode()) == oracle[name]['baseline_sha256']
+        assert apply_retained_inverse(restored, name, oracle[name]) == restored
+
+
+def automatic_clock_admission_source(name):
+    source = automatic_clock_preflight_source(name)
+    oracle = json.loads(Path(__file__).with_name('automatic_clock_admission_inverse.json').read_text())
+    assert set(oracle) == {'native_clock_edit.py', 'native_interactive.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_automatic_clock_admission_inverse_restores_743a320():
+    oracle = json.loads(Path(__file__).with_name('automatic_clock_admission_inverse.json').read_text())
+    for name in oracle:
+        assert digest(automatic_clock_preflight_source(name).encode()) == oracle[name]['candidate_sha256']
+        restored = automatic_clock_admission_source(name)
+        assert digest(restored.encode()) == oracle[name]['baseline_sha256']
+        assert apply_retained_inverse(restored, name, oracle[name]) == restored
+
+
+def automatic_single_cycle_source(name):
+    source = automatic_clock_admission_source(name)
+    oracle = json.loads(Path(__file__).with_name('automatic_single_cycle_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py', 'auto_read.py', 'native_interactive.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_automatic_single_cycle_inverse_restores_ddd6165():
+    oracle = json.loads(Path(__file__).with_name('automatic_single_cycle_inverse.json').read_text())
+    for name in oracle:
+        assert digest(automatic_clock_admission_source(name).encode()) == oracle[name]['candidate_sha256']
+        restored = automatic_single_cycle_source(name)
+        assert digest(restored.encode()) == oracle[name]['baseline_sha256']
+        assert apply_retained_inverse(restored, name, oracle[name]) == restored
+
+
+def retained_retry_quiet_source(name):
+    source = automatic_single_cycle_source(name)
+    oracle = json.loads(Path(__file__).with_name('retained_retry_quiet_inverse.json').read_text())
+    assert set(oracle) == {'auto_read.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_retained_retry_quiet_inverse_restores_d105222():
+    name = 'auto_read.py'
+    oracle = json.loads(Path(__file__).with_name('retained_retry_quiet_inverse.json').read_text())[name]
+    assert digest(automatic_single_cycle_source(name).encode()) == oracle['candidate_sha256']
+    restored = retained_retry_quiet_source(name)
+    service = json.loads(Path(__file__).with_name('retained_retry_service_inverse.json').read_text())[name]
+    assert digest(restored.encode()) == service['candidate_sha256']
+    assert apply_retained_inverse(restored, name, oracle) == restored
+
+
+def retained_retry_service_source(name):
+    source = retained_retry_quiet_source(name)
+    oracle = json.loads(Path(__file__).with_name('retained_retry_service_inverse.json').read_text())
+    assert set(oracle) == {'auto_read.py', 'button.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_retained_retry_service_inverse_restores_c4539e8():
+    oracle = json.loads(Path(__file__).with_name('retained_retry_service_inverse.json').read_text())
+    for name in oracle:
+        assert digest(retained_retry_quiet_source(name).encode()) == oracle[name]['candidate_sha256']
+        restored = retained_retry_service_source(name)
+        assert apply_retained_inverse(restored, name, oracle[name]) == restored
+
+
+def retained_connect_retry_correction_source(name):
+    source = retained_retry_service_source(name)
+    oracle = json.loads(Path(__file__).with_name('retained_connect_retry_correction_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py', 'auto_read.py', 'button.py', 'native_interactive.py', 'number.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_retained_connect_retry_correction_inverse_restores_f2ee8fc():
+    oracle = json.loads(Path(__file__).with_name('retained_connect_retry_correction_inverse.json').read_text())
+    for name in oracle:
+        source = retained_retry_service_source(name)
+        assert digest(source.encode()) == oracle[name]['candidate_sha256']
+        restored = retained_connect_retry_correction_source(name)
+        assert apply_retained_inverse(restored, name, oracle[name]) == restored
+
+
+def retained_connect_retry_source(name):
+    """Undo both precise retry deltas before applying the older oracles."""
+    source = retained_connect_retry_correction_source(name)
+    oracle = json.loads(Path(__file__).with_name('retained_connect_retry_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py', 'auto_read.py'}
+    return apply_retained_inverse(source, name, oracle[name]) if name in oracle else source
+
+
+def test_retained_connect_retry_inverse_restores_3619c71():
+    for name in ('__init__.py', 'auto_read.py'):
+        retained_connect_retry_source(name)
+
+
+def auto_time_setting_source(name):
+    source = retained_connect_retry_source(name)
+    oracle = json.loads(Path(__file__).with_name('auto_time_setting_inverse.json').read_text())
+    assert set(oracle) == AUTO_TIME_FILES
+    if name not in oracle:
+        return source
+    lines = source.splitlines(keepends=True)
+    for start, end, expected_hash, original in reversed(oracle[name]['hunks']):
+        assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+        lines[start:end] = original.splitlines(keepends=True)
+    source = ''.join(lines)
+    assert digest(source.encode()) == oracle[name]['baseline_sha256'], name
+    return source
+
+
+def test_auto_time_setting_exact_inverse_restores_65fdc6b():
+    for name in AUTO_TIME_FILES:
+        auto_time_setting_source(name)
+
+
+def observer_recovery_source(name):
+    """Apply the ancestor guards to the exact reconstructed predecessor."""
+    source = auto_time_setting_source(name)
+    oracle = json.loads(Path(__file__).with_name('observer_recovery_inverse.json').read_text()).get(name)
+    if oracle is not None:
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256'], name
+    return source
+
+
+def test_observer_recovery_inverse_restores_exact_7cef0e0():
+    oracle = json.loads(Path(__file__).with_name('observer_recovery_inverse.json').read_text())
+    assert set(oracle) == {'auto_read.py', 'native_alarms.py'}
+    for name in oracle:
+        observer_recovery_source(name)
+
+
+def initial_connect_source(name):
+    source = observer_recovery_source(name)
+    oracle = INITIAL_CONNECT_INVERSE.get(name)
+    if oracle is not None:
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256'], name
+    return source
+
+
+def test_initial_connect_exact_inverse_restores_0653f601():
+    assert set(INITIAL_CONNECT_INVERSE) == {'native_interactive.py', 'binary_sensor.py', 'diagnostics.py'}
+    for name in INITIAL_CONNECT_INVERSE:
+        initial_connect_source(name)
+
+
+def observed_zones_source(name):
+    """Undo exact observed-display delta to b535826; keep all old guards pinned."""
+    source = initial_connect_source(name)
+    oracle = json.loads(Path(__file__).with_name('observed_zones_inverse.json').read_text()).get(name)
+    if oracle is not None:
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256'], name
+    return source
+
+
+def test_observed_zones_exact_inverse_restores_b535826():
+    oracle = json.loads(Path(__file__).with_name('observed_zones_inverse.json').read_text())
+    assert set(oracle) == {'named_clock_profiles.py', 'select.py'}
+    for name in oracle:
+        observed_zones_source(name)
+
+
+def compact_source(name):
+    """Undo only exact compact delta to0ef6e3d, then all historical guards run."""
+    source = observed_zones_source(name)
+    oracle = json.loads(Path(__file__).with_name('compact_time_inverse.json').read_text()).get(name)
+    if oracle is not None:
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256'], name
+    return source
+
+
+def test_compact_inverse_restores_exact0ef6e3d():
+    oracle = json.loads(Path(__file__).with_name('compact_time_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py', 'clock_editing.py', 'native_clock_edit.py',
+        'native_interactive.py', 'select.py', 'strings.json', 'translations/en.json', 'translations/es.json'}
+    for name in oracle:
+        compact_source(name)
+
+
+def clock_source(name):
+    source = compact_source(name)
+    oracle = json.loads(Path(__file__).with_name('clock_controls_inverse.json').read_text()).get(name)
+    if oracle is not None:
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256'], name
+    return source
+
+
+def test_clock_inverse_restores_exact_cf19a804():
+    oracle = json.loads(Path(__file__).with_name('clock_controls_inverse.json').read_text())
+    assert set(oracle) == {'__init__.py', 'button.py', 'native_interactive.py',
+                           'strings.json', 'translations/en.json', 'translations/es.json'}
+    for name in oracle:
+        clock_source(name)
+
+
+def diagnostic_source(name):
+    """Reconstruct exact e9a3855 before every historical preservation guard."""
+    source = clock_source(name)
+    oracle = json.loads(Path(__file__).with_name('sync_failure_diagnostic_inverse.json').read_text()).get(name)
+    if oracle is not None:
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash, (name, start)
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256'], name
+    return source
+
+
+def test_diagnostic_inverse_restores_exact_e9a3855():
+    oracle = json.loads(Path(__file__).with_name('sync_failure_diagnostic_inverse.json').read_text())
+    assert set(oracle) == {'native_sync.py'}
+    diagnostic_source('native_sync.py')
+
+
 def streamlined_source(name):
-    source = window_capture_source(name)
+    source = diagnostic_source(name)
     correction = json.loads(Path(__file__).with_name('runtime_correction_inverse.json').read_text()).get(name)
     if correction is not None:
         lines = source.splitlines(keepends=True)
@@ -758,6 +1150,15 @@ def test_value_editing_inverse_restores_installed16227ef_and_exact_new_paths():
 def installed_source(name):
     """Invert exact approved hunks, then verify the entire installed module."""
     source = value_editing_source(name)
+    if name == 'diagnostics.py':
+        oracle = json.loads((Path(__file__).parent / 'retained_failure_diagnostics_inverse.json').read_text())
+        assert digest(source.encode()) == oracle['candidate_sha256']
+        lines = source.splitlines(keepends=True)
+        for start, end, expected_hash, original in reversed(oracle['hunks']):
+            assert digest(''.join(lines[start:end]).encode()) == expected_hash
+            lines[start:end] = original.splitlines(keepends=True)
+        source = ''.join(lines)
+        assert digest(source.encode()) == oracle['baseline_sha256']
     if name in FIRST_FAULT_INVERSE:
         oracle = FIRST_FAULT_INVERSE[name]
         lines = source.splitlines(keepends=True)
@@ -802,14 +1203,28 @@ def test_exact_component_inventory_and_unowned_bytes():
     baseline = set(IMMUTABLE) | set(INVERSE) | set(JSON_BASE) | {'native_interactive.py', 'observations.py'} | set(NEW_ALARM_MODULES) | set(R1_NEW)
     assert len(baseline) == 34
     additions = {
+        'clock_write.py': '984cfbe577698e158b7d7be2e87026114dbf58f36a3016e4642afd15321f7ec9',
+        'clock_editing.py': 'bcc03d3defebb7a939d3b6281597054f119c8b59a2b6763b6d60eb3989a3b596',
+        'clock_write_safety.py': '0f98c6dfcd7df2f6bf4f3a333d7cd860d65ef2d4ea8e0d0c209be0de4e0ce84c',
+        'native_clock_edit.py': '4d57ff01ff3a014506fc4e16d43899f58dd5b4c62e81fc80d8dc3d7c5a3e5cf1',
+        'datetime.py': 'de169873b2ab802d156c5ce8cc851abf4d9de75c010d8244ab33e984b0029700',
+        'number.py': '118ca26697de30e428cd05ff7c974175d00e0ee30949da2eb11884a6969260aa',
+        'select.py': '64abc55ee06d88b4ff29f7d5722b451e50acd806c9a9917fa48af91acc3d4c2a',
         'settings_write.py': 'e9190e52e220423165039a7f645e7c9bdd0020a8cec5b8709a5848b3fa992644',
         'step_history.py': 'e864c9ef3e6cb18030a516f4c4dfe39443ac39cf51461f08cc28ca37c93146f4',
     }
     actual = {str(p.relative_to(ROOT)) for p in ROOT.rglob('*')
               if p.is_file() and '__pycache__' not in p.parts}
-    assert actual == baseline | set(additions) | {'alarm_draft_storage.py'} and len(actual) == 37
+    compact_additions = {
+        'format_write.py': '3a4d45032e6294b79e675cddd8fbdbcdbe85295918919457b775d58a6ea1c93a',
+        'named_clock_profiles.py': '3538a141fa5a21f99977c628f8cd4c7a24a7cc0f9c14ba14e64721a6d46a0506',
+    }
+    assert actual == baseline | set(additions) | {'alarm_draft_storage.py'} | set(compact_additions)
+    assert len(actual) == 37 + 1 + 6 + len(compact_additions)
+    for name, expected_hash in compact_additions.items():
+        assert digest(observed_zones_source(name).encode()) == expected_hash
     for name, expected_hash in additions.items():
-        assert digest((ROOT / name).read_bytes()) == expected_hash
+        assert digest(compact_source(name).encode()) == expected_hash
     assert digest(history_source('observations.py').encode()) == OBSERVATIONS_SHA256
     installed_source('native_interactive.py')
     for name, expected_hash in IMMUTABLE.items():

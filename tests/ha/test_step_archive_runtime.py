@@ -1,4 +1,11 @@
 """Real HA commit/storage/reload/formatter; external wire is synthetic."""
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
@@ -40,7 +47,7 @@ async def test_archive_accumulates_overlap_restores_and_is_visible_after_midnigh
     assert state['attributes']['archived_day_count'] == 11
     assert p.wire.calls == calls
     assert {e.unique_id: e.entity_id for e in er.async_get(p.hass).entities.values()
-            if e.config_entry_id == p.watch.entry_id} == ids and len(ids) == 37
+            if e.config_entry_id == p.watch.entry_id} == ids and len(ids) == 37 + len(CLOCK_KEYS)
     # Real formatter hides extra attributes on unavailable sensors. Capability
     # attributes must keep history visible without pretending today's count exists.
     with patch('custom_components.casio_abl100.sensor.dt_util.now',

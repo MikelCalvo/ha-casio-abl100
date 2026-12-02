@@ -1,0 +1,20 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "ad9b75bbca473d3b5cac3a1efacbb95080cf94aa4da82df1427e8680fb1c3f2f",
+    "candidate_sha256": "90a6bde714c97fd8ed720c0211d3d20dce7b7cc791b9f2c561659b9d7bad4db0",
+    "hunks": [
+      [
+        718,
+        725,
+        "4b2b17a098a2c0c56bacd80720d5f8a707efedad0c1456bda3e131761707eb8d",
+        ""
+      ],
+      [
+        751,
+        752,
+        "9246c9b39e16901712f1de38402a097ca1d5654f86e111dcfc920b25c3ea7d68",
+        "            from .native_clock_edit import madrid_binding\n            manager._madrid_handoff_rules = await hass.async_add_executor_job(madrid_binding)\n"
+      ]
+    ]
+  }
+}

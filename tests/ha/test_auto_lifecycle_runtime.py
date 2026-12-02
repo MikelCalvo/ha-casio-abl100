@@ -15,6 +15,13 @@ from tests.ha.test_auto_runtime import ADDRESS, advertisement
 from tests.protocol.test_transport import FakeClient
 
 
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 async def checkpoint():
     """Flush preceding ready callbacks once, without a timed delay."""
     future = asyncio.get_running_loop().create_future()
@@ -144,7 +151,7 @@ async def test_failed_setup_finalizes_session_and_partial_platform_resources(
         assert not entry.update_listeners
         from homeassistant.helpers import entity_registry as er
         registry = er.async_get(hass)
-        expected_count = 0 if failure == 'on_unload_early' else 11 + 4 + 4 + 4 + 13 + 1
+        expected_count = 0 if failure == 'on_unload_early' else 11 + 4 + 4 + 4 + 13 + 1 + len(CLOCK_KEYS)
         assert len([entity for entity in registry.entities.values()
                     if entity.config_entry_id == entry.entry_id]) == expected_count
         states = [state for state in hass.states.async_all()

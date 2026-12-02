@@ -3,6 +3,7 @@ import asyncio
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from . import DOMAIN, MODEL
@@ -35,15 +36,26 @@ def _reserved(session):
     )
 
 
+def _retry_veto_available(session):
+    observer = session.auto_reader
+    return (observer is not None and observer.mode == 'retained'
+            and observer.retained_retry_actionable)
+
+
 def _admit_one_shot(session):
     _cancelled()
+    if _retry_veto_available(session) or _reserved(session):
+        session._veto_retained_retry()
     if _reserved(session):
         raise _error('interactive_busy')
 
 
 class ReadStepsButton(ButtonEntity):
     _attr_has_entity_name = True
-    entity_description = ButtonEntityDescription(key='read_steps', translation_key='read_steps', icon='mdi:sync')
+    entity_description = ButtonEntityDescription(
+        key='read_steps', translation_key='read_steps', icon='mdi:sync',
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
 
     def __init__(self, session):
         self.session = session
@@ -52,7 +64,7 @@ class ReadStepsButton(ButtonEntity):
 
     @property
     def available(self):
-        return not _reserved(self.session)
+        return not _reserved(self.session) or _retry_veto_available(self.session)
 
     @property
     def extra_state_attributes(self):
@@ -74,6 +86,7 @@ class ReadAlarmsButton(ButtonEntity):
     _attr_has_entity_name = True
     entity_description = ButtonEntityDescription(
         key='read_alarms', translation_key='read_alarms', icon='mdi:sync',
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
 
     def __init__(self, session):
@@ -86,7 +99,7 @@ class ReadAlarmsButton(ButtonEntity):
 
     @property
     def available(self):
-        return not _reserved(self.session)
+        return not _reserved(self.session) or _retry_veto_available(self.session)
 
     @property
     def extra_state_attributes(self):
@@ -107,6 +120,7 @@ class ReadTimeZonesButton(ReadAlarmsButton):
     """One manual configuration group, native ESPHome only."""
     entity_description = ButtonEntityDescription(
         key='read_time_zones', translation_key='read_time_zones', icon='mdi:sync',
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
 
     def __init__(self, session):
@@ -174,6 +188,11 @@ class InteractiveButton(ReadAlarmsButton):
 
     @property
     def available(self):
+        # HA filters unavailable entities before async_press. A veto is a
+        # supported action even when the ordinary watch operation is not.
+        return self._action_available() or _retry_veto_available(self.session)
+
+    def _action_available(self):
         controller = self.session.interactive_session
         if self.action == 'close':
             # Cleanup remains callable while unload has revoked new work.
@@ -190,11 +209,17 @@ class InteractiveButton(ReadAlarmsButton):
 
     async def async_press(self):
         _cancelled()
+        veto_only_close = (self.action == 'close' and not _reserved(self.session)
+                           and _retry_veto_available(self.session))
+        if veto_only_close or self.action != 'close':
+            self.session._veto_retained_retry()
+        if veto_only_close:
+            return  # Cancel only the retry; do not act on the terminal watch owner.
         if self.action != 'close':
             if not self._operable():
                 raise _error(f'interactive_{self.action}_failed')
             if self.action == 'connect':
-                if not self.available:
+                if not self._action_available():
                     raise _error('interactive_busy')
             else:
                 controller = self.session.interactive_session
@@ -215,7 +240,35 @@ class InteractiveButton(ReadAlarmsButton):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
+    from .clock_editing import ClockEntity, ACTIONS
     from .alarm_editing import DraftEntity, operable
+
+    class ClockButton(ClockEntity, ButtonEntity):
+        def __init__(self, session, action):
+            super().__init__(session, action)
+            self.action = action
+            self.entity_description = ButtonEntityDescription(key=action, translation_key=action)
+            if action == 'read_clock_configuration':
+                self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+        @property
+        def available(self):
+            return operable(self.session) if self.action != 'discard_clock_draft' else super().available
+
+        async def async_press(self):
+            _cancelled()
+            try:
+                if self.action == 'discard_clock_draft':
+                    self.session.discard_clock_draft()
+                else:
+                    await getattr(self.session, self.action)()
+            except asyncio.CancelledError:
+                _cancelled()
+                raise _error('clock_action_failed') from None
+            except Exception:
+                raise _error('clock_action_failed') from None
+
+    async_add_entities([ClockButton(entry.runtime_data, action) for action in ACTIONS])
 
     class AlarmDraftButton(DraftEntity, ButtonEntity):
         def __init__(self, session, action):

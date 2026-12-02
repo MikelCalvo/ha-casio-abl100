@@ -14,7 +14,7 @@ from tests.ha.test_unified_sync_runtime import unified, QUERIES
 from tests.ha.test_auto_unified_admission_runtime import producer, ProducerWire
 from tests.ha.test_native_alarm_editing_runtime import editing, MemoryWire, service, spin_until
 from tests.ha.test_native_interactive_ui_runtime import press, connect_ui
-from tests.ha.test_auto_retained_runtime import enable, initial, connects, queries
+from tests.ha.test_auto_retained_runtime import enable, explicit_read, connects, queries
 
 
 class RetainedMemoryWire(MemoryWire, ProducerWire):
@@ -43,9 +43,12 @@ async def retained_editing(producer):
 
 async def test_off_service_joins_original_cleanup(retained_editing):
     p = retained_editing
-    c = await initial(p, await enable(p))
+    await enable(p)
     p.wire.hold_at = 'disconnect'
-    p.wire.entered.clear()
+    p.wire.raw()
+    await asyncio.wait_for(p.wire.entered.wait(), 2)
+    c = p.session.interactive_session
+    assert c.cleanup_in_progress and not c.root.done()
     stopper = asyncio.create_task(service(p, 'watch_connection', 'turn_off'))
     try:
         await spin_until(p.wire.entered.is_set)
@@ -70,7 +73,8 @@ async def test_tick_delays_held_apply_and_resumes_on_same_root(retained_editing,
     from custom_components.casio_abl100 import native_interactive as module
     monkeypatch.setattr(module, 'PERIODIC_SECONDS', .10)
     p = retained_editing
-    c = await initial(p, await enable(p))
+    await enable(p)
+    c = await explicit_read(p)
     await service(p, 'alarm_1_time_draft', 'set_value', '01:02')
     p.wire.hold_readback = True
     task = asyncio.create_task(press(p, 'apply_alarm_draft'))

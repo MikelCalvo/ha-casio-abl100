@@ -1,0 +1,134 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "4371eaad25a7ad52460b52d2f35e65df3e47de57c9c99aef6194610d05dfd828",
+    "candidate_sha256": "feac5b97c32ef412ded564ec2c6dbe52e46b0e44a1344f6b82757ed8ce7a3937",
+    "hunks": [
+      [
+        558,
+        560,
+        "be6bc880adde992047f21bf58360e70f27bce035cc20e96dabc6bcbda7dc0fda",
+        "        if observer is not None and observer.mode == 'retained' and not observer.owns_retained_read():\n"
+      ]
+    ]
+  },
+  "auto_read.py": {
+    "baseline_sha256": "b9176faf43cf096cb9b6b297cf1e68d20d8bde5d3ac508a00999088ac4394ef6",
+    "candidate_sha256": "1ca8f7c6008dbeb57a6594e9b331dd85dad4e8a3b7bfa5780216a8900fb73833",
+    "hunks": [
+      [
+        122,
+        130,
+        "e8014e647730d5f721f7ee12839e7aa48bd425c2b1bed4bbb204876e8539e8b9",
+        "    def owns_retained_read(self):\n        \"\"\"Recognize only this observer's initial read, not manual refreshes.\"\"\"\n        controller = self.session.interactive_session\n        return (asyncio.current_task() is self._task and self._retained_admission is not None\n                and controller is not None and controller.admission is self._retained_admission)\n"
+      ],
+      [
+        467,
+        469,
+        "4ec6c2c5ead26f2757e8cdfa02b58312132b42018687b85c8884a666ccce0183",
+        "                        # Connect's successful handoff detaches its caller. If\n                        # the initial read never enters, this observer still\n                        # owns revocation and must join that original root.\n"
+      ],
+      [
+        470,
+        472,
+        "16c41411b73eae214e35d86e322cdbcbf79df67f9957cce8e5a2f006fcab6bdb",
+        "                        if controller is not None and controller.admission is admission:\n"
+      ]
+    ]
+  },
+  "native_interactive.py": {
+    "baseline_sha256": "e6c07bb502f8f4a9d45ca096b1b3bd28f71101dc7385511b2a8ab6eb251c9b03",
+    "candidate_sha256": "485dd31dd4737d4232fa37df87bf06e39fa5bbc5a3c545b60f02664b2786f080",
+    "hunks": [
+      [
+        69,
+        71,
+        "a5a8cde92193238fd2acb01973626d44d253f17b89fbeed9b74555e347e21e0e",
+        "class _AutoTimeLinkClose(Exception):\n    \"\"\"Terminate the original transfer without granting a further read.\"\"\"\n"
+      ],
+      [
+        80,
+        88,
+        "e9e01d2d73b3073c79804e70deae38c9385ca7aab8c579c941f14de5373a7833",
+        ""
+      ],
+      [
+        101,
+        102,
+        "f91947f5b87af73deffbed574ebd3b58872d3ec696c1b7ae58efbcf72702ec77",
+        "        self.connect_caller = asyncio.current_task()\n"
+      ],
+      [
+        210,
+        211,
+        "5f3ac115fc21b84ae5f4bee2a6d00aa7db6bc68c501b750679307824a8a727b6",
+        "        if self.retain_until_disconnect and self._cycles:\n"
+      ],
+      [
+        271,
+        272,
+        "9274b9ed2a551cd668817b9ce68351b94ef39541687ebddcd5e6ab883a30d2d3",
+        ""
+      ],
+      [
+        356,
+        362,
+        "7b770a05b08bc363f06b68ea4816ad99876de0a8a09d225b57a7fabef3332591",
+        ""
+      ],
+      [
+        364,
+        366,
+        "fd85c139c5b22d183fac77aab21353ed8289574a6cb4faa6ad2cb3d654615d4d",
+        "        if outcome.result != 'success':\n"
+      ],
+      [
+        367,
+        383,
+        "19e7e0c9adc8b8886a5b3895987cba93f96ac5115056de0bb4538afc0342f6b3",
+        ""
+      ],
+      [
+        388,
+        389,
+        "68e31af119e014b4e54b32ff081608f31686011bec2a54863b783e08775415f8",
+        "        complete = asyncio.get_running_loop().create_future()\n        self.operation_caller = caller\n        self.operation_complete = complete\n"
+      ],
+      [
+        411,
+        412,
+        "68e31af119e014b4e54b32ff081608f31686011bec2a54863b783e08775415f8",
+        "        complete = asyncio.get_running_loop().create_future()\n        self.operation_caller = caller\n        self.operation_complete = complete\n"
+      ],
+      [
+        432,
+        433,
+        "68e31af119e014b4e54b32ff081608f31686011bec2a54863b783e08775415f8",
+        "        complete = asyncio.get_running_loop().create_future()\n        self.operation_caller = caller\n        self.operation_complete = complete\n"
+      ],
+      [
+        683,
+        684,
+        "44c2c3318228afd1acf41d5ecf7da7fdb31fedc4ad591a0bb6b65d906ed16d20",
+        "        except _AutoTimeLinkClose:\n"
+      ],
+      [
+        722,
+        723,
+        "44c2c3318228afd1acf41d5ecf7da7fdb31fedc4ad591a0bb6b65d906ed16d20",
+        "        except _AutoTimeLinkClose:\n"
+      ],
+      [
+        761,
+        762,
+        "ff41e75bb810cbd35c0c76ce63a93b7a96c2f9fc0cce6babd8b231241a6cd9b0",
+        "                    raise _AutoTimeLinkClose  # Join cleanup before resolving Apply.\n"
+      ],
+      [
+        858,
+        865,
+        "310b842c7f4244f29f2d82c615f1d1a52476519843559bad36935aa7ada53f50",
+        ""
+      ]
+    ]
+  }
+}

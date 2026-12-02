@@ -8,6 +8,8 @@ import asyncio
 from dataclasses import dataclass
 from datetime import timedelta
 
+from aioesphomeapi.api_pb2 import BluetoothDeviceRequest
+from aioesphomeapi.model import BluetoothDeviceRequestType
 from homeassistant.components import bluetooth
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
@@ -25,6 +27,10 @@ CHECK_SECONDS = 1
 PERIODIC_SECONDS = 30
 READERS = (read_alarm_group, read_step_group, read_zone_group,
            read_basic_group, read_auto_time_group, read_timer_group)
+# Only the reviewed producer's close/notify ordering, not the Native API
+# feature flags, makes a reconciling GET11 attributable to a new BLE link.
+AUTO_TIME_PROXY_VERSIONS = frozenset(('2026.9.1', '2026.10.0', '2026.11.1'))
+LINK_TERMINATED = frozenset((0x13, 0x16))  # remote user / local host
 
 
 def _failed():
@@ -61,6 +67,10 @@ def _resolve(complete, outcome):
         complete.set_result(outcome)
 
 
+class _NormalLinkClose(Exception):
+    """Enter the existing finalizer after revoking further link work."""
+
+
 class NativeInteractiveSession:
     """One root, mutex reservation and terminal outcome per explicit connect."""
 
@@ -68,6 +78,14 @@ class NativeInteractiveSession:
         self.session = session
         self.admission = admission
         self.retain_until_disconnect = retain_until_disconnect
+        caller = asyncio.current_task()
+        observer = session.auto_reader
+        self._automatic_observer = (
+            observer if retain_until_disconnect and observer is not None
+            and observer.owns_retained_admission(admission, caller) else None
+        )
+        self._automatic_handoff_caller = caller if self._automatic_observer is not None else None
+        self.manual_handoff = False
         self.phase = 'starting'
         self.link_state = 'unknown'
         self.wait_expires_at = None
@@ -81,10 +99,13 @@ class NativeInteractiveSession:
         self.reader = None
         self.root = None
         self.maintenance_handle = None
-        self.connect_caller = asyncio.current_task()
+        self.connect_caller = caller
         self.operation_caller = None
         self.operation_complete = None
         self.apply_request = None
+        self.clock_request = None
+        self.clock_view = None
+        self.auto_time_close_outcome = None
         loop = asyncio.get_running_loop()
         self.ready = loop.create_future()
         self.closed = loop.create_future()
@@ -108,6 +129,11 @@ class NativeInteractiveSession:
     def usable(self):
         return (self.active and self.phase == 'connected' and self.close_reason is None
                 and self.reader is not None and self.reader.valid() and self.reader.link)
+
+    @property
+    def auto_time_manual_link(self):
+        """SET11 policy: a RAW ticket cannot authorize a manual link."""
+        return self.admission is None
 
     def publish(self):
         self.session._schedule_alarm_delivery()
@@ -136,7 +162,7 @@ class NativeInteractiveSession:
             self.request_close('owner_cancelled')
             self._finish()
 
-    def request_close(self, reason):
+    def request_close(self, reason, *, unwinding=False):
         if self._finished:
             return
         if self.close_reason is None:
@@ -145,6 +171,8 @@ class NativeInteractiveSession:
         self.wait_expires_at = self.idle_expires_at = None
         self.wake.set()
         execution = self.reader.execution if self.reader is not None else None
+        if unwinding:
+            self._cancel_sent = True  # The executing owner is entering its own finalizer.
         if (not self.cleanup_in_progress and not self._cancel_sent
                 and execution is not None and not execution.done()):
             self._cancel_sent = True
@@ -185,7 +213,7 @@ class NativeInteractiveSession:
         self._native_stage = 'unknown'
         self.phase = 'connected'
         self._refresh_deadline = None
-        if self.retain_until_disconnect and self._cycles:
+        if self.retain_until_disconnect and self._cycles and self._automatic_observer is None:
             self._periodic_deadline = asyncio.get_running_loop().time() + PERIODIC_SECONDS
         if not self.retain_until_disconnect:
             self._idle_deadline = asyncio.get_running_loop().time() + IDLE_SECONDS
@@ -246,12 +274,27 @@ class NativeInteractiveSession:
         if self.retain_until_disconnect and observer is not None:
             observer.retained_terminal(self)
         self.phase = 'closed'
+        self._automatic_handoff_caller = None
         self.connect_caller = None
         self.operation_caller = None
         self.wait_expires_at = self.idle_expires_at = self.session_expires_at = None
         if self.maintenance_handle is not None:
             self.maintenance_handle.cancel()
             self.maintenance_handle = None
+        if self.clock_request is not None:
+            from .clock_editing import ClockOutcome
+            from .native_clock_edit import finish_clock
+            draft = self.session.clock_draft
+            outcome = self.auto_time_close_outcome or ClockOutcome(
+                'unknown' if draft.submitted_count else 'failed_before_write',
+                self.clock_view.config_result if self.clock_view else 'not_attempted',
+                draft.submitted_count, draft.att_completed_count)
+            finish_clock(self.session, self.clock_request, outcome)
+            self.operation_result = outcome.result
+            self.clock_request = None
+            self.clock_view = None
+            self.auto_time_close_outcome = None
+            _resolve(self.operation_complete, outcome)
         if self.apply_request is not None:
             from .alarm_editing import AlarmApplyOutcome
             from .native_alarm_edit import finish_apply
@@ -316,18 +359,39 @@ class NativeInteractiveSession:
         caller = asyncio.current_task()
         if caller.cancelling():
             raise asyncio.CancelledError
+        observer = self._automatic_observer
+        if (observer is self.session.auto_reader and observer is not None
+                and observer.owns_retained_read(self, caller) and self.manual_handoff):
+            # A manual operation won the connect handoff. Don't interrupt it
+            # or run a second START on its link; the manual owner stays usable.
+            return
         complete = self._admit_refresh(caller)
         outcome = await self._wait_caller(complete)
-        if outcome.result != 'success':
+        if (outcome.result != 'success' or (outcome.close_reason == 'completed'
+                                            and outcome.cleanup_result != 'success')):
             raise _failed() from None
+
+    def _reserve_operation(self, caller):
+        """Record who took the RAW handoff only after operation validation."""
+        origin = self._automatic_handoff_caller
+        if origin is not None and origin is not caller and origin.cancelling():
+            # Connect detached its caller, but cancellation won before any
+            # manual admission. Let the observer revoke and join this root.
+            raise _failed()
+        complete = asyncio.get_running_loop().create_future()
+        if origin is not None:
+            # Keep provenance even after the operation detaches its caller.
+            self.manual_handoff = origin is not caller
+            self._automatic_handoff_caller = None
+        self.operation_caller = caller
+        self.operation_complete = complete
+        return complete
 
     def _admit_refresh(self, caller):
         """Single synchronous admission shared by manual and periodic reads."""
         if not self.usable or self.operation_caller is not None:
             raise _failed()
-        complete = asyncio.get_running_loop().create_future()
-        self.operation_caller = caller
-        self.operation_complete = complete
+        complete = self._reserve_operation(caller)
         self._native_stage = 'unknown'
         self.operation_result = 'reading'
         self.group_results = dict.fromkeys(GROUPS, 'not_attempted')
@@ -350,9 +414,7 @@ class NativeInteractiveSession:
                 or self.session.alarm_draft.needs_reconciliation
                 or not self.usable or self.operation_caller is not None):
             raise _failed()
-        complete = asyncio.get_running_loop().create_future()
-        self.operation_caller = caller
-        self.operation_complete = complete
+        complete = self._reserve_operation(caller)
         self.apply_request = _AlarmApplyRequest(intent, revision, anchor)
         self._native_stage = 'unknown'
         self.operation_result = 'applying'
@@ -360,6 +422,34 @@ class NativeInteractiveSession:
         self.idle_expires_at = None
         self._refresh_deadline = asyncio.get_running_loop().time() + REFRESH_SECONDS
         self.phase = 'applying'
+        self.publish()
+        self.wake.set()
+        return await self._wait_caller(complete)
+
+    async def apply_clock(self, request):
+        from .alarm_editing import operable
+        from .native_clock_edit import clock_handoff_eligible
+        caller = asyncio.current_task()
+        if caller.cancelling():
+            raise asyncio.CancelledError
+        if (not operable(self.session) or self.session.interactive_session is not self
+                or not self.usable or self.operation_caller is not None):
+            raise _failed()
+        origin = self._automatic_handoff_caller
+        safety = self.session.clock_safety
+        if not clock_handoff_eligible(
+                request, manual_link=self.auto_time_manual_link,
+                automatic_handoff=origin is not None and origin is not caller,
+                blocked=safety.blocked, invalid_record=safety.invalid_record,
+                auto_time_pending=safety.auto_time_pending, madrid_rules=self.session._madrid_handoff_rules):
+            raise _failed()
+        complete = self._reserve_operation(caller)
+        self.clock_request = request
+        self.operation_result = 'applying'
+        self.phase = 'applying'
+        self._idle_deadline = None
+        self.idle_expires_at = None
+        self._refresh_deadline = asyncio.get_running_loop().time() + REFRESH_SECONDS
         self.publish()
         self.wake.set()
         return await self._wait_caller(complete)
@@ -377,17 +467,36 @@ class _InteractiveAPI(NativeAPI):
         super().__init__(reader.connection, reader.generation_valid, reader.valid)
         self.reader = reader
 
+    def guard(self, request=None):
+        super().guard(request)
+        if (self.reader.controller.admission is not None
+                and isinstance(request, BluetoothDeviceRequest)
+                and request.request_type == BluetoothDeviceRequestType.DISCONNECT):
+            # This guard is synchronous with the vendor's local submission.
+            self.reader.first_open_releasing = True
+            # Only a normal vendor return gives NativeRead the live remover;
+            # an exception with the same text is not an unconfirmed open.
+            if self.reader.remove_connection is not None and not self.reader.link:
+                self.reader.first_open_unconfirmed = True
+
     async def bluetooth_device_connect(self, address, on_state, *args, **kwargs):
         def state(connected, mtu, error):
+            self.reader.observe_first_open(connected, error)
             on_state(self.reader.observe_link(connected, error), mtu, error)
         return await super().bluetooth_device_connect(address, state, *args, **kwargs)
 
-    async def bluetooth_gatt_start_notify(self, address, handle, *args, **kwargs):
+    async def bluetooth_gatt_start_notify(self, address, handle, callback, *args, **kwargs):
         c, adapter = self.reader.controller, self.reader.adapter
         primary = adapter is not None and handle == adapter.primary.handle
+
+        def receive(received_handle, data):
+            if primary and not self.reader.auto_time_queried and data and data[0] == 0x11:
+                self.reader.auto_time_early = True
+            callback(received_handle, data)
+
         if primary:
             c._native_stage = 'primary_notify'
-        result = await super().bluetooth_gatt_start_notify(address, handle, *args, **kwargs)
+        result = await super().bluetooth_gatt_start_notify(address, handle, receive, *args, **kwargs)
         if primary:
             c._native_stage = 'other'
         return result
@@ -423,9 +532,35 @@ class _InteractiveAPI(NativeAPI):
             self.reader.session.alarms_fresh = False
             c._native_stage = draft.phase + '_submit'
             c.publish()
+        clock_setting = (c.clock_request is not None and adapter is not None
+                         and handle == adapter.primary.handle
+                         and data and (data[0] in (0x09, 0x13, 0x1d, 0x1e)
+                         or (c.clock_request.action == 'set_auto_time'
+                             and len(data) == 15 and data[0] == 0x11)))
+        if clock_setting:
+            c.clock_view.guard()
+            draft = self.reader.session.clock_draft
+            draft.submitted_count += 1
+            if data[0] == 0x13:
+                self.reader.session.basic_settings_fresh = False
+            elif data[0] == 0x11:
+                self.reader.session.auto_time_fresh = False
+            else:
+                self.reader.session.zones_fresh = False
+            c.publish()
+        if alarm and data == b'\x11':
+            self.reader.auto_time_queried = True
         if alarm and query is not None:
             c._native_stage = query + '_submit'
         result = await super().bluetooth_gatt_write(address, handle, data, *args, **kwargs)
+        if clock_setting:
+            # Native awaited completion is a transport fact, even when the next
+            # operational guard or publication fails. It grants no continuation.
+            if data[0] == 0x09:
+                c.clock_view.time_completed = True
+                self.reader.session.clock_safety.time_effect = 'att_completed'
+            self.reader.session.clock_draft.att_completed_count += 1
+            c.publish()
         if setting:
             c._native_stage = ('set15' if data[0] == 0x15 else 'set16') + '_wait'
         if alarm and query is not None:
@@ -433,8 +568,18 @@ class _InteractiveAPI(NativeAPI):
             c._native_stage = query + '_wait'
         return result
 
+    async def _bluetooth_device_request(self, address, request_type, predicate, msg_types, timeout):
+        # aioesphomeapi's disconnect() discards the response and its error.
+        # Preserve the exact matched terminal frame without changing its wait.
+        reply = await super()._bluetooth_device_request(
+            address, request_type, predicate, msg_types, timeout)
+        if request_type == BluetoothDeviceRequestType.DISCONNECT:
+            self.reader.teardown_status = reply.error
+        return reply
+
     async def bluetooth_device_disconnect(self, *args, **kwargs):
         controller = self.reader.controller
+        self.reader.teardown_status = None
         # Set before the finalizer's expected false callback. Never cancel the
         # finalizer or overwrite the primary reason because of our own release.
         controller.cleanup_in_progress = True
@@ -458,6 +603,32 @@ class _InteractiveRead(NativeSyncRead):
         super().__init__(session, entry)
         self.controller = controller
         self.api = _InteractiveAPI(self)
+        self.auto_time_queried = False
+        self.auto_time_early = False
+        self.teardown_status = None
+        self.first_loss_status = None
+        # Tri-state addressed history: no evidence, exact 133, permanent veto.
+        self.first_open_133 = None
+        self.first_open_unconfirmed = False
+        self.first_open_releasing = False
+        safety = session.clock_safety
+        self.auto_time_release = safety.auto_time_release if safety is not None else None
+        if safety is not None:
+            safety.auto_time_release = None
+
+    @property
+    def auto_time_proxy_supported(self):
+        return self.runtime.device_info.esphome_version in AUTO_TIME_PROXY_VERSIONS
+
+    @property
+    def auto_time_binding(self):
+        return (self.entry, self.runtime, self.client, self.connection, self.proxy, self.callbacks)
+
+    def auto_time_reconcilable(self):
+        return (not self.auto_time_queried and not self.auto_time_early
+                and self.controller.admission is None
+                and self.auto_time_proxy_supported and self.auto_time_release is not None
+                and all(a is b for a, b in zip(self.auto_time_release, self.auto_time_binding, strict=True)))
 
     def valid(self):
         return self.controller.authority() and super().valid()
@@ -467,6 +638,16 @@ class _InteractiveRead(NativeSyncRead):
         self.controller.link_state = 'unknown'
         self.controller.request_close('generation_lost')
 
+    def observe_first_open(self, connected, error):
+        if self.controller.admission is None or self.first_open_133 is False:
+            return
+        # Any addressed positive, even with an error or during release,
+        # permanently contradicts an exclusively negative first open.
+        if connected is not False:
+            self.first_open_133 = False
+        elif not self.first_open_releasing:
+            self.first_open_133 = type(error) is int and error == 133
+
     def observe_link(self, connected, error):
         c = self.controller
         confirmed = connected is True and error == 0
@@ -474,7 +655,15 @@ class _InteractiveRead(NativeSyncRead):
             if not confirmed:
                 c.link_state = 'disconnected' if error == 0 else 'unknown'
             return False
+        if (not self.link_established and not confirmed
+                and c.close_reason is None and c.native_fault is None):
+            status = error if type(error) is int and -2147483648 <= error <= 2147483647 else None
+            c.native_fault = _NativeFault('connect_callback', status)
         if self.link_established and not confirmed:
+            if not self.link_lost and connected is False:
+                # The watch may close first; the later DISCONNECT can find
+                # no occupied slot and return zero instead of this reason.
+                self.first_loss_status = error
             if c.close_reason is None and c.native_fault is None:
                 status = error if type(error) is int and -2147483648 <= error <= 2147483647 else None
                 c.native_fault = _NativeFault(c._native_stage, status)
@@ -505,15 +694,30 @@ class _InteractiveRead(NativeSyncRead):
         # cancellation counter cannot be used as public caller provenance.
         try:
             return await super().read()
+        except _NormalLinkClose:
+            return None  # NativeRead has already joined the finalizer.
         finally:
             if self.controller.close_reason is None:
                 self._latch_failure()
+            safety, c = self.session.clock_safety, self.controller
+            # Keep terminal-link evidence separate from the outcome of SET11.
+            # A peer close can precede the additional, joined cleanup request.
+            peer_closed = c.close_reason == 'link_lost' and self.first_loss_status in LINK_TERMINATED
+            waiter_closed = (self.teardown_status in LINK_TERMINATED
+                             and c.close_reason in ('auto_time_written', 'explicit_close', 'read_failed')
+                             and (c.close_reason != 'read_failed' or (c.clock_request is not None
+                                  and c.clock_request.action == 'set_auto_time')))
+            if (safety is not None and safety.auto_time_pending and self.link_established
+                    and c.admission is None and c.cleanup_result == 'success'
+                    and (peer_closed or waiter_closed)
+                    and self.auto_time_proxy_supported and self.generation_valid()
+                    and not self.session.closed and self.owner is not None and not self.owner.cancelling()):
+                safety.auto_time_release = self.auto_time_binding
 
     def _latch_failure(self):
         c = self.controller
         # Already unwinding the execution. Revocation must not inject another
         # cancellation into its finalizer or protected acquisition join.
-        c._cancel_sent = True
         if not self.generation_valid():
             reason = 'generation_lost'
         elif self.owner.cancelling():
@@ -524,11 +728,13 @@ class _InteractiveRead(NativeSyncRead):
         else:
             reason = ('apply_failed' if c.apply_request is not None else
                       'read_failed' if c.operation_caller is not None else 'connect_failed')
-        c.request_close(reason)
+        c.request_close(reason, unwinding=True)
 
     async def transfer(self, adapter):
         try:
             return await self._interactive_transfer(adapter)
+        except _NormalLinkClose:
+            raise
         except BaseException:
             self._latch_failure()
             raise
@@ -556,6 +762,25 @@ class _InteractiveRead(NativeSyncRead):
             if c.operation_caller is None:
                 continue
             complete = c.operation_complete
+            if c.clock_request is not None:
+                from .native_clock_edit import ClockApplyView, finish_clock
+                request = c.clock_request
+                c.clock_view = ClockApplyView(self, adapter, request)
+                outcome = await c.clock_view.apply()
+                self.guard()
+                adapter.guard()
+                if request.action == 'set_auto_time' and outcome.submitted_count:
+                    c.auto_time_close_outcome = outcome
+                    c.request_close('auto_time_written', unwinding=True)
+                    raise _NormalLinkClose  # Join cleanup before resolving Apply.
+                finish_clock(self.session, request, outcome)
+                c.clock_request = None
+                c.clock_view = None
+                c.operation_result = outcome.result
+                c.operation_caller = None
+                c._idle()
+                _resolve(complete, outcome)
+                continue
             if c.apply_request is not None:
                 from .native_alarm_edit import AlarmApplyView, finish_apply
                 request = c.apply_request
@@ -615,6 +840,11 @@ class _InteractiveRead(NativeSyncRead):
                     snapshot = await read(adapter)
                     self.guard()
                     adapter.guard()
+                    safety = self.session.clock_safety
+                    if group == 'auto_time' and safety is not None and safety.auto_time_pending:
+                        c.group_results[group] = 'withheld'
+                        c.publish()
+                        continue
                     observed_at = dt_util.utcnow()
                     self.guard()
                     adapter.guard()
@@ -639,6 +869,13 @@ class _InteractiveRead(NativeSyncRead):
             adapter.finish_cycle()
             c._cycles += 1
             c.operation_result = 'success'
+            observer = c._automatic_observer
+            if (observer is self.session.auto_reader and observer is not None
+                    and observer.owns_retained_read(c, c.operation_caller)):
+                # Preserve the committed read result. _finish supplies the
+                # independent cleanup outcome to this caller after teardown.
+                c.request_close('completed', unwinding=True)
+                raise _NormalLinkClose
             c.operation_caller = None
             c._idle()
             _resolve(complete, _Outcome('success'))

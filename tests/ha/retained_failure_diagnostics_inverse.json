@@ -1,0 +1,24 @@
+{
+  "baseline_sha256": "35373addef9e6abb305a95db8155c0a884e360c1fbd0a7b53239ec6deb476abc",
+  "candidate_sha256": "835316a7fe8d628d052bd9813cb7ce76499d77f912536ef4afc12644b7927f99",
+  "hunks": [
+    [
+      1,
+      12,
+      "10050ba82bb13a29aa0f6f7037d0a3f28088ceeb8145eaa8b7dfbaf3b82574fd",
+      ""
+    ],
+    [
+      13,
+      86,
+      "c45d72936bac223de47cb2d92738e79f10129829b5ee54bf581f45c681daad54",
+      ""
+    ],
+    [
+      96,
+      97,
+      "3de33e3a56e1910f1f3e44db672d7f0fd0be3574bee13a15ec117508bb6a772a",
+      ""
+    ]
+  ]
+}

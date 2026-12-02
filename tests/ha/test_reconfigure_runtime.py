@@ -1,4 +1,11 @@
 """Native HA reconfiguration and registry identity; synthetic BLE only."""
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -54,7 +61,7 @@ async def test_setup_separates_transport_address_from_registry_identity(
         await hass.async_block_till_done()
         expected_identity = identity or NEW
         from tests.ha.test_zone_entities import ALARM_EDIT_KEYS
-        assert set(entities(hass, entry)) == {f'{expected_identity}_{key}' for key in SUFFIXES | ALARM_EDIT_KEYS | {'watch_connection'}}
+        assert set(entities(hass, entry)) == {f'{expected_identity}_{key}' for key in SUFFIXES | ALARM_EDIT_KEYS | CLOCK_KEYS | {'watch_connection'}}
         devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
         assert len(devices) == 1
         assert devices[0].identifiers == {(DOMAIN, expected_identity)}
@@ -110,7 +117,7 @@ async def test_native_reconfigure_preserves_eleven_ids_device_and_manual_route(
         assert (entry.entry_id, entry.unique_id, entry.title, dict(entry.options), entry.version, entry.minor_version) == metadata
         assert entry.runtime_data is not old_session and entry.runtime_data.address == NEW
         assert entry.runtime_data.auto_reader is None
-        assert entities(hass, entry) == before and len(before) == 11 + 4 + 4 + 4 + 13 + 1
+        assert entities(hass, entry) == before and len(before) == 11 + 4 + 4 + 4 + 13 + 1 + len(CLOCK_KEYS)
         assert entities(hass, other) == other_before and other.runtime_data is other_session
         assert {item.id: item.identifiers for item in dr.async_get(hass).devices} == before_devices
         assert old_session.closed and not old_session.listeners and not old_session.tasks
@@ -296,7 +303,7 @@ async def test_unloaded_entry_uses_native_reload_once_and_keeps_options_absent(
         reload_entry.assert_called_once_with(entry.entry_id)
         assert entry.runtime_data.address == NEW and entry.unique_id == OLD
         assert entry.options == {} and entry.runtime_data.auto_reader is None
-        assert len(entities(hass, entry)) == 11 + 4 + 4 + 4 + 13 + 1
+        assert len(entities(hass, entry)) == 11 + 4 + 4 + 4 + 13 + 1 + len(CLOCK_KEYS)
         connect.assert_not_called()
         assert await hass.config_entries.async_unload(entry.entry_id)
 

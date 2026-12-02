@@ -1,9 +1,9 @@
 # Pilot validation
 
-## Current installed boundary — daily-use R3, 2026-10-21
+## Historical installed boundary — daily-use R3, 2026-10-21
 
 Reviewed component revision **`e9a385558034e9e401a4a39d3665b9f824825c08`**
-is installed: **37 component files and 37 entity identities**, preserving all
+was installed: **37 component files and 37 entity identities**, preserving all
 36 earlier identities, semantic observations, original timestamps, local Store
 and safety journal. The modern stock dashboard was installed and inspected in
 real desktop and 390-pixel mobile views. A disconnected Send displayed the
@@ -41,15 +41,28 @@ fixtures or restored observations. They do not visually validate every setting.
 
 No setting SET, pairing, reset or firmware change was made in these read
 samples. All three automatic modes were off at final postflight; no new physical
-window was armed. Persistent listening, 30-second automatic refreshes and
-naturally occurring automatic windows still require their own acceptance.
+window was armed. These samples do not establish persistent listening or acceptance of
+naturally occurring automatic windows. The current retained observer does not schedule another read.
 
-### Historical alarm-5 roundtrip — 2026-10-20
+### Later manual workflow, 2026-10-21
 
-The following results belong to the previously installed
-**`badfe909c74f63a2b2d81c69b3b872df596e1b1c`** component, with 34 component
-files and 36 identities. They remain valid historical evidence, not new R3
-write trials.
+Component revision **`2182e292953e554712bed0215dc7a2608de659bc`** was installed
+with **37 entity identities**. After the earlier controlled trials, the operator
+independently reported successful manual Connect → Refresh of all data, an alarm
+update and panel operation. These are operator-reported physical results, not
+new agent-captured readback samples. They do not erase the earlier connection
+failures or establish automatic CNCT acceptance.
+
+## Historical alarm-5 roundtrip, 2026-10-20
+
+Reviewed component revision **`badfe909c74f63a2b2d81c69b3b872df596e1b1c`**
+was then installed: **34 component files and 36 entity identities**, preserving all
+23 pre-editing identities on the existing watch device. This documentation-only
+revision describes unchanged component/test bytes; its Git HEAD is not a new
+installed component. Source gates and independent source reviews predate this
+documentation update. Their external native IO was synthetic; no production
+suite was rerun for these prose changes, and no new deployment or device action
+is implied.
 
 | Verification layer | Confirmed result | Limit |
 | --- | --- | --- |
@@ -73,7 +86,7 @@ and [usage in Spanish](alarm-editing.es.md).
 
 The sections below retain their **then-current** revision, inventory and test
 boundaries. “Not installed”, “unimplemented” and “review pending” refer to their
-named historical artifacts, not the current installed boundary above. Counts
+named historical artifacts, not the current source or hardware acceptance. Counts
 from overlapping synthetic selections must not be added as a total or treated
 as physical-device samples. Rejected intermediate candidates stay rejected.
 
@@ -325,6 +338,24 @@ The entity implementer's original RED output files were not retained. Its missin
 
 Home Assistant `2026.9.4`, ESPHome `2026.9.1`, Bleak `3.0.2`, bleak-retry-connector `4.7.0`, bleak-esphome `4.0.0`, aioesphomeapi `46.2.0`, habluetooth `6.26.11`.
 
+## Native auto-time setting — synthetic qualification
+
+The HA 2026.10.4 / aioesphomeapi 46.6.0 fixture exercises the installed API
+methods through real HA services with synthetic BLE only. The causal baseline
+incorrectly verified a delayed SET11 echo while the simulated watch stayed OFF,
+and could clear an uncertain write from a stale same-link GET11. The candidate
+separates ATT acknowledgement, joined teardown, and the first GET11 on a
+qualified successor. Coverage includes prior GET11, early notify, malformed
+GET11, generic or timed-out close, entry reload, changed API generation,
+intervening read, and explicit recovery with no replay. See [the operator
+workflow and source limitations](auto-time-setting.md).
+
+The terminal reasons are constrained by source review, not hardware acceptance.
+A synthetic `0x13` or `0x16` is not evidence that the target will report one;
+if its native disconnect only reports `0` or a timeout the barrier stays put.
+No physical SET11, deployment, running-clock accuracy or unattended time request
+was qualified in this increment.
+
 ## Remaining acceptance — current
 
 - Disabled alarm-5 time editing and restoration are physically confirmed, with
@@ -335,11 +366,11 @@ Home Assistant `2026.9.4`, ESPHome `2026.9.1`, Bleak `3.0.2`, bleak-retry-connec
 - **ERR remains unresolved**: it appeared in the historical joint read and on
   both alarm-write terminal screens. A native success or released proxy is not
   evidence of normal watch-side session completion.
-- Bounded interactive controls and all three optional automatic modes are
-  implemented in the installed R3 component. Two manual full reads succeeded;
-  the automatic retained attempt failed before useful reads. Automatic fresh-window
-  acceptance, 30-second periodic reads and unattended reliability remain open.
-  All three automatic modes were off at final postflight.
+- The historical R3 component implemented bounded interactive controls and three
+  optional automatic modes. Two manual full reads succeeded; the automatic
+  retained attempt failed before useful reads. All three modes were off at final
+  postflight. These results do not establish automatic fresh-window acceptance
+  or unattended reliability.
 - The newer source adds an exclusive default-OFF passive `observe_windows`
   option on the existing native RAW owner. It creates no read admission or
   connection and keeps bounded volatile diagnostic summaries only. Its source

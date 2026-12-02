@@ -1,0 +1,134 @@
+{
+  "auto_read.py": {
+    "baseline_sha256": "1b7746d88b4a5eaf68dd831ff21f48dfc70c5b7b60f58ec94e54b4b3698c2d07",
+    "candidate_sha256": "31578a488f8ef764a86d0441c0ed60e6b60a196551c92228c0425d9c805e9068",
+    "hunks": [
+      [
+        60,
+        69,
+        "5877a8d856b490d8d4d9c52a6dcbc1965981dd132dcee807484e09b4baa5bf95",
+        ""
+      ],
+      [
+        71,
+        72,
+        "ebc1068a6e92d6bad154f8369439c49111bf5776c4cf832cc510f666a131bd07",
+        ""
+      ],
+      [
+        76,
+        85,
+        "231eead1c91feedeaa6bb164aa5b4da59081e9af4bd70b1cd1a9c25e23784ac8",
+        ""
+      ],
+      [
+        129,
+        136,
+        "9485834d12dc01e311914cd0ab7ec5baa1c45ca8319e30e2a9183297a252f95d",
+        ""
+      ],
+      [
+        140,
+        141,
+        "86be356d1177cfa408723a11cf1c010fea1bcd7466868b573616bf5ca7b70946",
+        "            self._faulted = True\n"
+      ],
+      [
+        348,
+        349,
+        "86be356d1177cfa408723a11cf1c010fea1bcd7466868b573616bf5ca7b70946",
+        "            self._faulted = True\n"
+      ],
+      [
+        361,
+        362,
+        "c0c6af97fce9f68d6ee5d41e1bf12381c0dec0655b580c27a2b4d152f4a98f66",
+        "                self._faulted = True\n"
+      ],
+      [
+        369,
+        370,
+        "26c85893e558a5b90e80d50991deed52e54694d9f1e1d11719bdbec5cc94af94",
+        "            self._retained_retry = None\n"
+      ],
+      [
+        375,
+        377,
+        "e253922df2859930964c7cfb6c361fa49f2e98c084b8b6f129e4263b233626d9",
+        "            retry, self._retained_retry = self._retained_retry, None\n"
+      ],
+      [
+        454,
+        455,
+        "b44f2f558e52ce207c2b84dc476244707be112abc6805fda8241012b373a1ebe",
+        ""
+      ],
+      [
+        456,
+        458,
+        "b025d81b7a0300c48898ab493edc7745bcdaa2d866de1180c6b70f9e400b74db",
+        ""
+      ]
+    ]
+  },
+  "button.py": {
+    "baseline_sha256": "74a0b9c1999d05bdc0b54e8abfede3bb0cd97a6b4f17dcb67e86fc1c443ee577",
+    "candidate_sha256": "266daaf1241613263885a241cb3c0c1e8e296997bf0fbae28f205cca851e425e",
+    "hunks": [
+      [
+        37,
+        43,
+        "d75dd6bf60a3543612c87201e5376cd94fface0f5a353e2a35be6c800436981a",
+        ""
+      ],
+      [
+        45,
+        47,
+        "31cea37628575309ce084cc19ce0a047d9fe799912f5086633e038730b834e76",
+        ""
+      ],
+      [
+        48,
+        48,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "        session._veto_retained_retry()\n"
+      ],
+      [
+        62,
+        63,
+        "5c1fdf2facfc2bc08b24faf264e665e3b900d0758dbf69f569593b8e5f81d0b3",
+        "        return not _reserved(self.session)\n"
+      ],
+      [
+        96,
+        97,
+        "5c1fdf2facfc2bc08b24faf264e665e3b900d0758dbf69f569593b8e5f81d0b3",
+        "        return not _reserved(self.session)\n"
+      ],
+      [
+        184,
+        189,
+        "deade46d495560306463363db3cae53545236c4fad01109f2c2585ad8068a70b",
+        ""
+      ],
+      [
+        205,
+        211,
+        "d03f6c364503ead65350ad7693e4b844d1d041d3a94db9986c57470843a91b74",
+        ""
+      ],
+      [
+        212,
+        212,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "            self.session._veto_retained_retry()\n"
+      ],
+      [
+        215,
+        216,
+        "68b1e265b1fd0e02228067f7e49812051f7035e48298b53e6511991d94558b92",
+        "                if not self.available:\n"
+      ]
+    ]
+  }
+}

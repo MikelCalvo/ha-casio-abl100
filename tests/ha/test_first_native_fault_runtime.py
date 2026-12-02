@@ -1,5 +1,6 @@
 """First-fault observation through real HA/native callbacks; external IO fake.
 
+
 Producer-shaped cases use installed aioesphomeapi callbacks and protobuf messages.
 Malformed statuses are separately labeled defensive synthetic callback inputs.
 Operational and diagnostic assertions are deliberately independent.
@@ -16,6 +17,13 @@ from tests.ha.test_native_alarm_runtime import native, TARGET, FIRST, REST, spin
 from tests.ha.test_unified_sync_runtime import unified, assert_clean, GROUPS, QUERIES  # noqa: F401
 from tests.ha.test_native_interactive_ui_runtime import connect_ui, press, status, pristine, entities
 
+
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
 FAULT_KEYS = {'failure_kind', 'failure_stage', 'native_status'}
 OLD_KEYS = {'phase', 'link_state', 'usable', 'wait_expires_at', 'idle_expires_at',
             'session_expires_at', 'operation_result', 'group_results', 'cleanup_result', 'close_reason'}
@@ -79,7 +87,7 @@ async def test_public_first_read_discriminates_real_native_histories(unified, he
     assert p.session.alarms_fresh is False and cleanup_count(w) == 1
     assert queries(w) == before and c.root.done()
     assert {key: (e.entity_id, e.unique_id, e.device_id) for key, e in entities(p).items()} == ids
-    assert len(ids) == 37
+    assert len(ids) == 37 + len(CLOCK_KEYS)
     assert_clean(p)
     # New diagnostic oracle at HA's actual terminal State.as_dict boundary.
     diagnostic(p, expected, code)

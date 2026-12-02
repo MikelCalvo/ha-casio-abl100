@@ -17,6 +17,13 @@ from tests.ha.test_unified_sync_runtime import SyncWire, drive, assert_clean, QU
 from tests.ha.test_native_interactive_ui_runtime import entities, press, connect_ui
 from tests.ha.test_zone_entities import OLD_KEYS, ZONE_KEYS, SYNC_KEYS, INTERACTIVE_KEYS
 
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 BASE23 = OLD_KEYS | ZONE_KEYS | SYNC_KEYS | INTERACTIVE_KEYS
 ALARM_EDIT_KEYS = {*(f'alarm_{n}_time_draft' for n in range(1,6)),
                    *(f'alarm_{n}_enabled_draft' for n in range(1,6)),
@@ -133,8 +140,8 @@ async def service(p, key, service, value=None, entry=None):
 
 async def test_native_services_stage_connect_apply_readback_and_discard(editing):
     p = editing
-    assert entities(p).keys() == BASE23 | ALARM_EDIT_KEYS | {'watch_connection'}
-    assert len(BASE23) == 23 and len(entities(p)) == 37
+    assert entities(p).keys() == BASE23 | ALARM_EDIT_KEYS | CLOCK_KEYS | {'watch_connection'}
+    assert len(BASE23) == 23 and len(entities(p)) == 37 + len(CLOCK_KEYS)
     assert state(p,'alarm_2_time_draft')['state'] == 'unknown'
     assert state(p,'alarm_4_enabled_draft')['state'] == 'unknown'
     await service(p,'alarm_2_time_draft','set_value','09:27')
@@ -324,7 +331,7 @@ async def test_translated_additions_minute_rejection_and_reload(editing,language
     p.session = p.watch.runtime_data
     await p.hass.async_block_till_done()
     mapping = entities(p)
-    assert mapping.keys() == BASE23 | ALARM_EDIT_KEYS | {'watch_connection'}
+    assert mapping.keys() == BASE23 | ALARM_EDIT_KEYS | CLOCK_KEYS | {'watch_connection'}
     for n in range(1,6):
         key = f'alarm_{n}_time_draft'
         name = f'Borrador de hora de alarma {n}' if language == 'es' else f'Alarm {n} time draft'

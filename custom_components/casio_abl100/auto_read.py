@@ -32,7 +32,7 @@ def _finite_time(value):
 
 
 class AutoStepReader:
-    """One request per observed burst, not proof of a particular watch gesture."""
+    """One request per observed burst, except one retained first-open recovery."""
 
     def __init__(self, hass, entry, session, *, mode='steps'):
         self.hass, self.entry, self.session = hass, entry, session
@@ -56,6 +56,10 @@ class AutoStepReader:
         self._source = None
         self._pending_admission = None
         self._retained_admission = None
+        self._retained_retry = None  # The exact first controller and RAW binding, never a packet.
+        self._armed_retry_visible = False  # Last projection queued for HA; not authority.
+        self._pending_retry = None
+        self._retained_retry_epoch = 0
         # Capture state is never admission authority or persisted watch data.
         self._window_started = datetime.now(timezone.utc).isoformat()
         self._window_coverage = None
@@ -64,6 +68,76 @@ class AutoStepReader:
         self._window_burst_count = 0
         self._window_raw_count = 0
         self._window_gap_count = 0
+
+    def _has_pending_retry(self):
+        return self._pending_retry is not None and not self._pending_retry.consumed
+
+    def _has_unspent_retry(self):
+        return self._retained_retry is not None or self._has_pending_retry()
+
+    def _armed_retry_current(self):
+        now = self._peek_now()
+        return (now is not None and self._last_seen is not None
+                and 0 <= now - self._last_seen < QUIET_GAP)
+
+    @property
+    def retained_retry_actionable(self):
+        """An exact manual action may veto; this is not BLE or write admission."""
+        # An admitted packet has its own freshness guard, not the armed window.
+        return ((self._has_pending_retry()
+                 or (self._retained_retry is not None and self._armed_retry_current()))
+                and not self.session.closed and self._retry_ready())
+
+    def revoke_retained_retry(self):
+        """Discard both a future recovery and an admitted but unconsumed retry."""
+        publish = self._has_unspent_retry()
+        self._retained_retry_epoch += 1
+        self._retained_retry = None
+        self._armed_retry_visible = False
+        if self._pending_retry is not None:
+            self._pending_retry.consumed = True
+        if publish:
+            self.session._schedule_alarm_delivery()
+
+    def _clear_retained_retry(self):
+        if self._retained_retry is not None:
+            self._retained_retry = None
+            self._armed_retry_visible = False
+            # Deferred delivery sees the final state, including any admission
+            # installed synchronously by the current RAW callback.
+            self.session._schedule_alarm_delivery()
+
+    def _publish_armed_retry_availability(self):
+        if self._retained_retry is not None:
+            visible = self._armed_retry_current()
+            if visible != self._armed_retry_visible:
+                self._armed_retry_visible = visible
+                self.session._schedule_alarm_delivery()
+
+    def _retry_valid(self, controller, binding):
+        return (self._retry_ready() and binding is self._raw_binding and self._raw_valid()
+                and controller is self.session.interactive_session
+                and controller.root.done() and not self._busy())
+
+    def _retry_ready(self):
+        return (self._ready and not (self._suspended or self._stopped or self._faulted)
+                and self.entry.state is ConfigEntryState.LOADED
+                and self.entry.runtime_data is self.session and self.session.auto_reader is self)
+
+    @staticmethod
+    def _retry_slot_free(admission):
+        proxy, target = admission.proxy, admission.target
+        return (proxy.ble_connections_free > 0 and target not in proxy.ble_allocations
+                and target not in proxy._tracked_clients)
+
+    def owns_retained_admission(self, admission, caller):
+        """Recognize only this observer and its exact RAW admission."""
+        return (caller is not None and caller is self._task and admission is not None
+                and admission is self._retained_admission)
+
+    def owns_retained_read(self, controller, caller):
+        return (controller is not None and controller is self.session.interactive_session
+                and self.owns_retained_admission(controller.admission, caller))
 
     def _end_window_coverage(self):
         if self.mode == 'observe' and self._window_coverage is not None:
@@ -118,11 +192,40 @@ class AutoStepReader:
             self._last_seen = max(now, self._last_seen or now)
         self._claimed = True
 
-    def _now(self):
+    def _arm_retained_retry(self, controller, binding):
+        """Publish eligibility only after the observer has joined the original root."""
+        reader = controller.reader
+        if (reader is not None and reader.first_open_133 is True and reader.first_open_unconfirmed
+                and controller.close_reason == 'connect_failed' and controller.cleanup_result == 'success'
+                # The vendor disconnect await discards status; a timeout reply is not cleanup proof.
+                and reader.teardown_status == 0
+                and type(controller.failure) is RuntimeError
+                and controller.failure.args == ('Native connection not confirmed',)
+                and self._retry_valid(controller, binding)):
+            self._retained_retry = controller, binding
+            self._publish_armed_retry_availability()
+
+    def _mark_faulted(self):
+        # The input may already make the live property false; withdraw the
+        # previously advertised state even when the clock is now invalid.
+        publish = ((self._armed_retry_visible or self._has_pending_retry())
+                   and not self.session.closed and self._retry_ready())
+        self._armed_retry_visible = False
+        self._faulted = True
+        self._end_window_coverage()
+        if publish:
+            self.session._schedule_alarm_delivery()
+
+    def _peek_now(self):
         now = monotonic_time_coarse()
         if not _finite_time(now) or (self._clock is not None and now < self._clock):
-            self._faulted = True
-            self._end_window_coverage()
+            return None
+        return now
+
+    def _now(self):
+        now = self._peek_now()
+        if now is None:
+            self._mark_faulted()
             return None
         self._clock = now
         return now
@@ -146,7 +249,7 @@ class AutoStepReader:
                     self._bind_raw(self._proxy_entry)
                 except NativeProxyNotReady:
                     self._detach_raw()
-                    _LOGGER.debug('Waiting for the native observer source')
+                    _LOGGER.debug('Waiting for the native automatic source')
                 self._cancel_timer = async_track_time_interval(
                     self.hass, self._maintain_raw, timedelta(seconds=1),
                 )
@@ -179,6 +282,7 @@ class AutoStepReader:
             raise
 
     def _detach_raw(self):
+        self.revoke_retained_retry()
         self._end_window_coverage()
         self._raw_binding = None
         if self._pending_admission is not None:
@@ -258,7 +362,12 @@ class AutoStepReader:
 
     @callback
     def _maintain_raw(self, _now):
-        if self._stopped or self._faulted or self._raw_valid():
+        if self._stopped or self._faulted:
+            return
+        if self._raw_valid():
+            # The live property is immediate; HA's saved state follows this
+            # existing 1 s tick. Leave burst/RAW authority with _claim().
+            self._publish_armed_retry_availability()
             return
         self._detach_raw()
         if self._suspended and self.mode != 'observe':
@@ -293,6 +402,8 @@ class AutoStepReader:
         if self._stopped or self._faulted or not self._raw_valid():
             if self.mode == 'observe':
                 self._detach_raw()
+            else:
+                self.revoke_retained_retry()
             return
         if self.mode == 'observe' and self._suspended:
             return
@@ -340,7 +451,7 @@ class AutoStepReader:
         now = self._now()
         seen = info.time
         if now is None or not _finite_time(seen) or seen > now:
-            self._faulted = True
+            self._mark_faulted()
             return
         if self.mode in ('all', 'retained') and self._last_seen is not None and seen <= self._last_seen:
             # Scanner and local RAW ingress stamp independently. Older public
@@ -350,24 +461,35 @@ class AutoStepReader:
 
     def _claim(self, seen, now, *, allow_request=True, admission=None):
         previous = self._last_seen
+        retry = None
         if previous is not None:
             if seen < previous:
-                self._faulted = True
+                self._mark_faulted()
                 return
-            if seen == previous:
+            if seen == previous and (admission is None or self._retained_retry is None):
                 return
         # Read metadata even when HA suppressed the equal-payload callback.
         self._last_seen = seen
         if previous is None or seen - previous >= QUIET_GAP:
             self._claimed = False
+            self._clear_retained_retry()
         if self._claimed:
-            return
+            if admission is None or self._retained_retry is None:
+                return
+            # Only a new RAW callback can reach here after the exact root join.
+            # Refusals burn the opportunity too: never hold it for later replay.
+            retry = self._retained_retry
+            self._clear_retained_retry()
+            if not self._retry_valid(*retry) or not self._retry_slot_free(admission):
+                return
         self._claimed = True  # Consume failures, busy skips and stale bursts too.
         if (not self._ready or not allow_request or self._suspended or now - seen > MAX_AGE
                 or self._busy() or self._task is not None):
             return
         self._pending_admission = admission
-        coroutine = self._read(seen, admission=admission)
+        if retry is not None:
+            self._pending_retry = admission
+        coroutine = self._read(seen, admission=admission, retry=retry)
         try:
             self._task = self.entry.async_create_background_task(
                 self.hass, coroutine, 'Casio automatic step read', eager_start=False,
@@ -377,12 +499,13 @@ class AutoStepReader:
             if admission is not None:
                 admission.consumed = True
             self._pending_admission = None
+            self._pending_retry = None
             _LOGGER.warning('Unable to schedule automatic step read')
 
     def _busy(self):
         return self.session.closed or self.session.lock.locked() or bool(self.session.tasks)
 
-    async def _read(self, seen, *, admission=None):
+    async def _read(self, seen, *, admission=None, retry=None):
         try:
             now = self._now()
             if (now is None or self._faulted or self._stopped or self._suspended
@@ -391,6 +514,9 @@ class AutoStepReader:
                     or asyncio.current_task().cancelling()
                     or self._busy() or not 0 <= now - seen <= MAX_AGE):
                 return
+            if retry is not None and (admission is None or admission.consumed
+                                      or not self._retry_valid(*retry) or not self._retry_slot_free(admission)):
+                return
             # No yield between the final check and entering the existing session.
             if self.mode in ('all', 'retained'):
                 if not self._raw_valid():
@@ -398,18 +524,23 @@ class AutoStepReader:
                 admission.guard(self.session)
                 if self.mode == 'retained':
                     self._retained_admission = admission
+                    binding, epoch = self._raw_binding, self._retained_retry_epoch
+                    connected = False
                     try:
                         await self.session.connect_interactive(
                             admission=admission, retain_until_disconnect=True)
+                        connected = True
                         await self.session.read_interactive()
                     except BaseException:
-                        # Connect's successful handoff detaches its caller. If
-                        # the initial read never enters, this observer still
-                        # owns revocation and must join that original root.
+                        # A matching ticket identifies the original root, but
+                        # only an unclaimed handoff still belongs to this observer.
                         controller = self.session.interactive_session
-                        if controller is not None and controller.admission is admission:
+                        if (controller is not None and controller.admission is admission
+                                and not controller.manual_handoff):
                             controller.request_close('automatic_read_abandoned')
                             await controller._join()
+                            if not connected and retry is None and epoch == self._retained_retry_epoch:
+                                self._arm_retained_retry(controller, binding)
                         raise
                 else:
                     await self.session.read_all(admission=admission)
@@ -425,12 +556,18 @@ class AutoStepReader:
         finally:
             if self._pending_admission is admission:
                 self._pending_admission = None
+            if self._pending_retry is admission:
+                publish = self._pending_retry is not None and not self._pending_retry.consumed
+                self._pending_retry = None
+                if publish:
+                    self.session._schedule_alarm_delivery()
             if self._task is asyncio.current_task():
                 self._task = None
 
     @callback
     def suspend(self):
         self._suspended = True
+        self.revoke_retained_retry()
         self._end_window_coverage()
         if self._pending_admission is not None:
             self._pending_admission.consumed = True

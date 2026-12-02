@@ -1,4 +1,11 @@
 """Additive entity invariants; old eleven remain an exact subset."""
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -24,17 +31,17 @@ def assert_zone_addition(hass, entry):
     from homeassistant.helpers import entity_registry as er
     entities = [e for e in er.async_get(hass).entities.values() if e.config_entry_id == entry.entry_id]
     keys = {e.unique_id.removeprefix((entry.unique_id or entry.data['address']) + '_') for e in entities}
-    assert keys - ZONE_KEYS - SYNC_KEYS - INTERACTIVE_KEYS - ALARM_EDIT_KEYS - LISTEN_KEYS == OLD_KEYS
+    assert keys - ZONE_KEYS - SYNC_KEYS - INTERACTIVE_KEYS - ALARM_EDIT_KEYS - LISTEN_KEYS - CLOCK_KEYS == OLD_KEYS
     assert keys & INTERACTIVE_KEYS == INTERACTIVE_KEYS
     assert keys & SYNC_KEYS == SYNC_KEYS
     assert keys & ZONE_KEYS == ZONE_KEYS
-    assert len(entities) == len(OLD_KEYS) + len(ZONE_KEYS) + len(SYNC_KEYS) + len(INTERACTIVE_KEYS) + len(ALARM_EDIT_KEYS) + len(LISTEN_KEYS)
+    assert len(entities) == len(OLD_KEYS) + len(ZONE_KEYS) + len(SYNC_KEYS) + len(INTERACTIVE_KEYS) + len(ALARM_EDIT_KEYS) + len(LISTEN_KEYS) + len(CLOCK_KEYS)
 
 
 def old_listeners(session, exclude_steps=False):
     return {listener for listener in session.listeners
             if getattr(getattr(listener, '__self__', None), 'entity_description', SimpleNamespace(key=None)).key
-            not in (ZONE_KEYS | SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | LISTEN_KEYS | ({'read_steps'} if exclude_steps else set()))}
+            not in (ZONE_KEYS | SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | LISTEN_KEYS | CLOCK_KEYS | ({'read_steps'} if exclude_steps else set()))}
 
 
 @pytest.mark.asyncio

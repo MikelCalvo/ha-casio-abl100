@@ -1,0 +1,98 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "feac5b97c32ef412ded564ec2c6dbe52e46b0e44a1344f6b82757ed8ce7a3937",
+    "candidate_sha256": "c6a1ba1401b9a585ab1559158f801a559d4b9350684b1d7c24c630bae9958e44",
+    "hunks": [
+      [
+        98,
+        99,
+        "1c4291895e89f821888729e9c4453effd4402029ab8761af9d6e394c0a25fc11",
+        ""
+      ],
+      [
+        745,
+        750,
+        "6a22e2425b32d06da93362c5f8c0b2b4b557d359a4fc19842e9e8e231cbceb2e",
+        ""
+      ]
+    ]
+  },
+  "clock_write.py": {
+    "baseline_sha256": "984cfbe577698e158b7d7be2e87026114dbf58f36a3016e4642afd15321f7ec9",
+    "candidate_sha256": "5c87b1819a38dcfca4e35f6771264462622e52ab383d4248ea48277c8563db9f",
+    "hunks": [
+      [
+        112,
+        116,
+        "89b861b177e962997742aeb4f96d5940334f7797fe66dd2431c55c7b4a124fa0",
+        ""
+      ],
+      [
+        132,
+        133,
+        "2eb760d3c47e516205d88009b7b0176d43d4f9c81d04dc6f5577046520d0a8e6",
+        "    if not 2000 <= local.year <= 2099:\n"
+      ]
+    ]
+  },
+  "native_clock_edit.py": {
+    "baseline_sha256": "dc54fd0f2a8613904c06696e751456e93a6bff13b39e8bd536f15fb34eb6ddf6",
+    "candidate_sha256": "ff54fc654bcd058bbad91da549dfc822df92ea87e091aa83b74b859b8d25e34c",
+    "hunks": [
+      [
+        1,
+        2,
+        "267f11eec0f924d0b0fd510cda34954e66391abfd2483a1bd870dfa98808f5b0",
+        "from datetime import datetime, timedelta, timezone\n"
+      ],
+      [
+        8,
+        10,
+        "29eae583e144f43fda87199fdaa3220978329ecf6c6ba2818c16f343309bcf92",
+        "                          compare_clock_configuration, build_primary_time_command)\n"
+      ],
+      [
+        18,
+        58,
+        "c85baf5c5aa712a70868483775d41997ba5b5f99cb07b514896c7ca1018726da",
+        ""
+      ],
+      [
+        89,
+        90,
+        "7231664a3a7246223780e5061321fb177e768f7998cae867194574bf10e0d7b2",
+        "    if type(profile) is not str or profile not in PROFILES:\n"
+      ],
+      [
+        291,
+        292,
+        "3fd8ac8cdc83b1a5d8d2826f7df3058f61ad399f6690aad399503ae5a71c752b",
+        "            primary = request.action in ('apply_primary_time_draft', 'sync_primary_time', 'set_primary_zone')\n"
+      ]
+    ]
+  },
+  "native_interactive.py": {
+    "baseline_sha256": "390068439a588f7899e6f247c7299b45dbff0fc29d6d930eeabd796d5b6d8f7d",
+    "candidate_sha256": "7cdfc01516d367681645de0b8e8852c3255c5a736c62d00f073eb17bdf78f874",
+    "hunks": [
+      [
+        430,
+        431,
+        "be09fc733b2217b4a57afde2bbb0db50eca38bb7634b86678d9c17b8ed3b6717",
+        ""
+      ],
+      [
+        435,
+        436,
+        "96ad006502a4982fc165a35f9768398dd61e56e6e723161ad3e917cdf9610c83",
+        "                or not self.usable or self.operation_caller is not None\n                or (request.action != 'read_clock_configuration' and self.session.clock_safety.blocked)):\n"
+      ],
+      [
+        437,
+        444,
+        "73ff0c68fe196ca35772b793cc53435cfbc2dba7f610c6a3ed157f8dd39b2e74",
+        "        if request.action == 'set_auto_time' and not self.auto_time_manual_link:\n            # Refuse before consuming the automatic handoff, not in its root.\n"
+      ]
+    ]
+  }
+}

@@ -30,6 +30,9 @@
     }
   },
   "entity": {
+    "datetime": {"primary_time_draft": {"name": "Instante objetivo principal (zona visual de HA)"}},
+    "number": {"secondary_standard_offset_draft": {"name": "Desfase UTC estándar secundario (DST conservado)"}, "auto_time_adjustment_minute": {"name": "Minuto del ajuste automático"}},
+    "select": {"primary_time_zone_draft": {"name": "Zona objetivo principal"}, "primary_time_zone": {"name": "Hora principal"}, "secondary_time_zone": {"name": "Hora secundaria"}, "time_format_setting": {"name": "Formato 12/24h"}, "auto_time_setting": {"name": "Ajuste automático de hora del reloj", "state": {"enabled": "Activado", "disabled": "Desactivado"}}},
     "time": {"alarm_1_time_draft": {"name": "Borrador de hora de alarma 1"}, "alarm_2_time_draft": {"name": "Borrador de hora de alarma 2"}, "alarm_3_time_draft": {"name": "Borrador de hora de alarma 3"}, "alarm_4_time_draft": {"name": "Borrador de hora de alarma 4"}, "alarm_5_time_draft": {"name": "Borrador de hora de alarma 5"}},
     "switch": {"watch_connection": {"name": "Escuchar reloj"}, "alarm_1_enabled_draft": {"name": "Borrador de activación de alarma 1"}, "alarm_2_enabled_draft": {"name": "Borrador de activación de alarma 2"}, "alarm_3_enabled_draft": {"name": "Borrador de activación de alarma 3"}, "alarm_4_enabled_draft": {"name": "Borrador de activación de alarma 4"}, "alarm_5_enabled_draft": {"name": "Borrador de activación de alarma 5"}, "hourly_signal_draft": {"name": "Borrador de señal horaria"}},
     "sensor": {
@@ -92,6 +95,11 @@
       }
     },
     "button": {
+      "sync_primary_time": {"name": "Sincronizar hora principal ahora"},
+      "apply_primary_time_draft": {"name": "Enviar instante objetivo principal"},
+      "apply_secondary_offset_draft": {"name": "Enviar desfase estándar secundario"},
+      "discard_clock_draft": {"name": "Descartar objetivos horarios"},
+      "read_clock_configuration": {"name": "Leer solo configuración horaria"},
       "apply_alarm_draft": {"name": "Aplicar borrador de alarmas"},
       "discard_alarm_draft": {"name": "Descartar borrador de alarmas"},
       "connect_interactive": {"name": "Conectar reloj"},
@@ -112,6 +120,7 @@
     }
   },
   "exceptions": {
+    "clock_action_failed": {"message": "Acción horaria rechazada o incompleta. Revise la configuración y los metadatos de operación."},
     "alarm_apply_disconnected": {"message": "Conecta el reloj antes de enviar cambios."},
     "alarm_apply_busy": {"message": "El reloj está ocupado; espera antes de enviar."},
     "alarm_apply_empty": {"message": "No hay cambios pendientes para enviar."},
@@ -150,7 +159,7 @@
     "step": {
       "init": {
         "title": "Casio ABL-100WE",
-        "description": "Experimental: elige como máximo un modo. Observar ventanas captura anuncios de forma pasiva sin conectar ni leer. Los lectores automáticos de pasos/todos los datos y la conexión mantenida son activos; requieren anuncios del reloj, no prueban CNCT. Observar/todos los datos/conexión mantenida requieren una fuente ESPHome nativa disponible. La conexión mantenida lee y conserva el enlace hasta pérdida o cierre; no garantiza permanencia física. Ningún modo ajusta la hora. Desactiva todos los modos antes de cambiar la dirección. Los resúmenes pasivos están solo en memoria; descarga los diagnósticos antes de desactivar o recargar.",
+        "description": "Experimental: elige como máximo un modo. Observar ventanas captura anuncios de forma pasiva sin conectar ni leer. Los lectores automáticos de pasos/todos los datos y la conexión mantenida son activos; requieren anuncios del reloj, no prueban CNCT. Observar/todos los datos/conexión mantenida requieren una fuente ESPHome nativa disponible. La conexión mantenida hace una lectura completa y cierra sin programar otro refresco. Ningún modo cambia los ajustes ni pone en hora el reloj. Desactiva todos los modos antes de cambiar la dirección. Los resúmenes pasivos están solo en memoria; descarga los diagnósticos antes de desactivar o recargar.",
         "data": {
           "auto_read_steps": "Leer pasos al detectar el reloj",
           "auto_read_all": "Leer todos los datos al detectar el reloj",

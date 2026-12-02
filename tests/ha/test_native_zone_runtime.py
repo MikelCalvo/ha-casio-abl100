@@ -11,6 +11,13 @@ from homeassistant.helpers import entity_registry as er
 from tests.ha.test_native_alarm_runtime import native, TARGET, ADDRESS, spin_until, assert_clean
 from tests.protocol.test_zone_transport import QUERIES, FRAMES
 
+
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
 BUTTON = 'button.casio_abl_100we_read_time_zones'
 KEYS = {'read_time_zones', 'home_standard_utc_offset', 'secondary_standard_utc_offset', 'last_time_zone_read'}
 
@@ -54,7 +61,7 @@ async def armed(zones, direct=False):
 async def test_public_native_zone_service_three_gets_one_group_atomic_values(zones):
     ids = {e.unique_id.removeprefix(ADDRESS + '_'): e.entity_id for e in er.async_get(zones.hass).entities.values() if e.config_entry_id == zones.watch.entry_id}
     assert KEYS <= ids.keys(), 'Missing four time-zone entities'
-    assert len(ids) == 11 + 4 + 4 + 4 + 13 + 1
+    assert len(ids) == 11 + 4 + 4 + 4 + 13 + 1 + len(CLOCK_KEYS)
     assert not zones.wire.calls
     for key in KEYS - {'read_time_zones'}:
         assert zones.hass.states.get(ids[key]).state == 'unavailable'

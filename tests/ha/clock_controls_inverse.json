@@ -1,0 +1,164 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "5240f2a1251a8dcd1864004f07e2ee73de43fcc0278047c37837de7d69759e3e",
+    "hunks": [
+      [
+        16,
+        18,
+        "3951bd6761be1249334bc8a72bcb7d04f00a375d13288de68bd68b2c4d5630db",
+        "PLATFORMS = (Platform.SENSOR, Platform.BUTTON, Platform.BINARY_SENSOR, Platform.TIME, Platform.SWITCH)\n"
+      ],
+      [
+        97,
+        168,
+        "9863c0a33728ed309561c504a44f72b83a601f07ed96affed0579e460c56e106",
+        ""
+      ],
+      [
+        645,
+        651,
+        "bfd1eaf8dd70264ee14f1036bc4f0f376c00c801b10536f866d193588cbbe1ca",
+        "                    if self.observations is not None:\n                        await self.observations.async_close()\n"
+      ],
+      [
+        664,
+        667,
+        "d4c63be9f8cf789fe1615711bd53aa4ca1757ea68268a97acdc3a8bee2c98745",
+        ""
+      ],
+      [
+        720,
+        725,
+        "15cd37a45ba96ad0ffd5b2f229aaec14f96e568c03463ce749f8189f8b31bb34",
+        ""
+      ]
+    ]
+  },
+  "button.py": {
+    "baseline_sha256": "e5d898aefb30352efb3c20c79236e0f709c03fdf0c3055ae6ac543aacaa49e71",
+    "hunks": [
+      [
+        217,
+        218,
+        "b895e50ff46c71ca54d1bbf81b19b95fa0d9b551a2c858134fed3c06c4bc44c8",
+        ""
+      ],
+      [
+        219,
+        244,
+        "25cd6cd125c49addfb2eb4bc8e8fb4c71c8ced23da728766ffec46661383090b",
+        ""
+      ]
+    ]
+  },
+  "native_interactive.py": {
+    "baseline_sha256": "16049a41bca9a0e78c23751be54d29ad595e27b92572c595fc81c23298e2f826",
+    "hunks": [
+      [
+        87,
+        89,
+        "a7ce938b5f310634dcb1bfaee0f1945ec3e5f67f178aed717bd6287f3d034a90",
+        ""
+      ],
+      [
+        256,
+        268,
+        "2d0351cccd13750748ec4fd2f6e5961bad920cfbefe95df253ae8fb2147f1c5b",
+        ""
+      ],
+      [
+        380,
+        402,
+        "8a419b7d12bee02e48fef0487a3b62d967e3c251c300b40c26899e2d25a863ab",
+        ""
+      ],
+      [
+        461,
+        470,
+        "1f3d9bc0a5517de1510e4b84acd9e27bddcfe78a8abe62b0f549000021e9a309",
+        ""
+      ],
+      [
+        473,
+        481,
+        "50c3cebc596d017d7d5e2f17677d3ecd087ccf4acb827e62d68b824b16fe5bff",
+        ""
+      ],
+      [
+        611,
+        626,
+        "fdcf14a459a96e0e7ae5a531d4caacefc8f2d21d0e98b3365bbeda47f8e8e450",
+        ""
+      ]
+    ]
+  },
+  "strings.json": {
+    "baseline_sha256": "399d8dc54ef4a57cebfe5eed0da9409f94053a1f780a61651e5684292dd8a50b",
+    "hunks": [
+      [
+        32,
+        35,
+        "045bb7b0d934a6457660125e0cf4f507cb1b5d298bb0c5f3ebd086abb49dbd30",
+        ""
+      ],
+      [
+        97,
+        102,
+        "a9a48c8e1d007a39b14e9eda41c6321ce30235229abbb05a10809c5bb5603388",
+        ""
+      ],
+      [
+        122,
+        123,
+        "df75ed5d93d4f2ce6d17e48b404e09458680223cac9e0a1267845cf230807305",
+        ""
+      ]
+    ]
+  },
+  "translations/en.json": {
+    "baseline_sha256": "399d8dc54ef4a57cebfe5eed0da9409f94053a1f780a61651e5684292dd8a50b",
+    "hunks": [
+      [
+        32,
+        35,
+        "045bb7b0d934a6457660125e0cf4f507cb1b5d298bb0c5f3ebd086abb49dbd30",
+        ""
+      ],
+      [
+        97,
+        102,
+        "a9a48c8e1d007a39b14e9eda41c6321ce30235229abbb05a10809c5bb5603388",
+        ""
+      ],
+      [
+        122,
+        123,
+        "df75ed5d93d4f2ce6d17e48b404e09458680223cac9e0a1267845cf230807305",
+        ""
+      ]
+    ]
+  },
+  "translations/es.json": {
+    "baseline_sha256": "12337e08f4ae17e289cc130f801e9889644c31234f3c6559f9b46ed64c85d9b4",
+    "hunks": [
+      [
+        32,
+        35,
+        "90aa96a382c5099d5bbb21c750c324e12a0ad1655688d89b7c61be2fa204e852",
+        ""
+      ],
+      [
+        97,
+        102,
+        "b3478622c60c2b20ca2056892117155da72f98999a4a49434cdcf55d58d4688a",
+        ""
+      ],
+      [
+        122,
+        123,
+        "db7835b1eb305db4fb0b72d5483e98db2e404c13be65ce36d46b4c03bcee63af",
+        ""
+      ]
+    ]
+  }
+}

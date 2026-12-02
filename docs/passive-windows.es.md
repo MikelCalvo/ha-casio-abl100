@@ -34,11 +34,11 @@ Los modos `auto_read_steps`, `auto_read_all` y `auto_connect_retained` sí puede
 
 Solo se cuentan anuncios de la dirección exacta, con tipo público o aleatorio aceptado y un nombre ABL-100 reconocido dentro del propio registro. El nombre recordado por HA no sustituye al nombre ausente en un paquete. Por tanto, cero registros significa **cero anuncios que cumplieron esos filtros durante la cobertura disponible**, no ausencia demostrada de actividad del reloj ni cuatro ventanas perdidas.
 
-La captura reutiliza un callback local de la conexión ESPHome existente: no añade cliente, escáner ni suscripción remota. No crea tickets de admisión, lecturas, reintentos o escrituras GATT. Los resúmenes no incluyen dirección, nombre, payload ni RSSI. No se publican actualizaciones de entidad o Recorder por paquete y se conservan las 37 identidades existentes.
+La captura reutiliza un callback local de la conexión ESPHome existente: no añade cliente, escáner ni suscripción remota. No crea tickets de admisión, lecturas, reintentos o escrituras GATT. Los resúmenes no incluyen dirección, nombre, payload ni RSSI. No se publican actualizaciones de entidad o Recorder por paquete y se conservan las 50 identidades existentes.
 
 ## Límite de aceptación
 
-Hay que distinguir cuatro resultados: **anuncio visto**, **intento de conexión admitido**, **grupo leído** y **hora del reloj corregida**. Esta opción solo recoge el primero. No repara las pérdidas de enlace nativo observadas anteriormente y no valida los refrescos retenidos.
+Hay que distinguir cuatro resultados: **anuncio visto**, **intento de conexión admitido**, **grupo leído** y **hora del reloj corregida**. Esta opción solo recoge el primero. No repara las pérdidas de enlace nativo observadas anteriormente ni valida físicamente el cierre del lector retenido después de una sola lectura.
 
 Una prueba física útil debe cubrir los cuatro periodos nominales y conservar sus interrupciones reales de cobertura. Un resultado sintético o un anuncio cercano a una hora prevista no sustituye esa prueba. Los datos deben descargarse antes de detener la captura; no hay persistencia ni recuperación de intervalos no observados.
 

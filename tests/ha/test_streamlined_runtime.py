@@ -10,7 +10,7 @@ from tests.ha.test_native_alarm_runtime import native
 from tests.ha.test_auto_unified_admission_runtime import producer
 from tests.ha.test_native_alarm_editing_runtime import editing, service, state, spin_until
 from tests.ha.test_native_interactive_ui_runtime import entities, press, connect_ui
-from tests.ha.test_auto_retained_runtime import enable, initial, connects, queries
+from tests.ha.test_auto_retained_runtime import enable, explicit_read, initial, connects, queries
 from tests.ha.test_unified_sync_runtime import QUERIES, unified
 
 
@@ -39,8 +39,8 @@ async def test_periodic_original_root_no_post_terminal_io(producer, monkeypatch,
     from tests.ha.test_native_alarm_runtime import TARGET
     monkeypatch.setattr(module, 'PERIODIC_SECONDS', .02, raising=False)
     p = producer
-    reader = await enable(p)
-    c = await initial(p, reader)
+    await enable(p)
+    c = await explicit_read(p)
     async with asyncio.timeout(2):
         while c._cycles < 3:
             await asyncio.sleep(.001)

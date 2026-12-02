@@ -1,0 +1,32 @@
+{
+  "native_clock_edit.py": {
+    "baseline_sha256": "2b81de1d2c3a70363963093a5bca106bb40c041e05eda81523993892b66abd6a",
+    "candidate_sha256": "dc54fd0f2a8613904c06696e751456e93a6bff13b39e8bd536f15fb34eb6ddf6",
+    "hunks": [
+      [
+        179,
+        180,
+        "b44431924b44771e1ec45e34c5c7439074bf09bc8f690f7e7a449141d0214930",
+        "        if not self.reader.auto_time_proxy_supported or self.reader.controller.admission is not None:\n"
+      ]
+    ]
+  },
+  "native_interactive.py": {
+    "baseline_sha256": "485dd31dd4737d4232fa37df87bf06e39fa5bbc5a3c545b60f02664b2786f080",
+    "candidate_sha256": "390068439a588f7899e6f247c7299b45dbff0fc29d6d930eeabd796d5b6d8f7d",
+    "hunks": [
+      [
+        131,
+        136,
+        "6e08ad7f663fbf0c153623c1e526e68544c43f4be63c4d82fb48bf2ec9115761",
+        ""
+      ],
+      [
+        436,
+        439,
+        "50f2df3c7909a7d7838f3742decb04c081d481a9f734f0dd76ee87096030c374",
+        ""
+      ]
+    ]
+  }
+}

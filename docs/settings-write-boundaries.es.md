@@ -1,6 +1,6 @@
 # Ajustes: qué está preparado y qué sigue bloqueado
 
-Se ha añadido un módulo **puro y todavía sin conectar a HA** para preparar cambios de configuración conservando todos los bytes ajenos al cambio:
+El módulo **puro** prepara cambios de configuración conservando todos los bytes ajenos al cambio:
 
 - Configuración de ajuste automático: habilitación y minuto, sin sincronizar la hora actual.
 - Offset estándar, incremento DST configurado y código numérico de regla en un slot indexado.
@@ -8,7 +8,7 @@ Se ha añadido un módulo **puro y todavía sin conectar a HA** para preparar ca
 
 Valida el paquete completo, tipos y valores antes de aceptar incluso una operación sin cambios. Rechaza estados desconocidos en lugar de sustituirlos por valores por defecto. Una comparación posterior distingue igualdad completa, diferencia en lo solicitado y alteración de campos que debían preservarse.
 
-**Esto no añade todavía controles de escritura funcionales en HA.** No envía BLE, no aplica borradores y no utiliza las observaciones restauradas como baseline de escritura. Faltan la operación nativa explícita, lectura fresca/conflictos, barrera duradera ante resultado incierto y verificación física. Los límites numéricos son los del byte, no una lista de zonas/reglas admitidas por el reloj.
+El módulo puro no envía BLE ni usa observaciones restauradas. Para el autoajuste los [controles nativos](auto-time-setting.md) añaden una operación explícita sobre la conexión existente, primera lectura del enlace, barrera duradera y reconciliación solo en un enlace sucesor acreditado. Los límites numéricos de zonas son los del byte, no una lista de zonas/reglas admitidas por el reloj.
 
 Continúan bloqueados:
 

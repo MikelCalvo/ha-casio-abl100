@@ -25,6 +25,44 @@ from tests.dashboard.test_generator import (
     cli,
 )
 
+from tests.dashboard.test_clock_controls import DOMAINS as CLOCK_DOMAINS, SETTING_DOMAINS
+
+CLOCK_KEYS = set(CLOCK_DOMAINS)
+AUTO_TIME_DOMAINS = {'auto_time_setting': 'select', 'auto_time_adjustment_minute': 'number'}
+SETTING_KEYS = set(SETTING_DOMAINS) | set(AUTO_TIME_DOMAINS)
+
+
+async def test_fresh_setup_offers_only_connect_for_a_free_link(unified):
+    """Actual idle producer state offers Connect, not Refresh or Close."""
+    from tests.dashboard.test_connection_actions import visible_buttons
+
+    p = unified
+    registry = er.async_get(p.hass)
+    selected = [
+        entry for entry in registry.entities.values()
+        if entry.config_entry_id == p.watch.entry_id
+    ]
+    keys = {
+        entry.unique_id.removeprefix(p.watch.unique_id + "_"): entry
+        for entry in selected
+    }
+    link = p.hass.states.get(keys["interactive_connected"].entity_id)
+    connect = p.hass.states.get(keys["connect_interactive"].entity_id)
+    assert link.state == "unknown" and link.attributes["phase"] == "idle"
+    assert connect.state != "unavailable"
+    rows = [entry.as_partial_dict for entry in registry.entities.values()]
+    wire_count = len(p.wire.calls)
+    panel = generator().build_dashboard(rows, p.watch.entry_id, language="es")
+    states = {entry.entity_id: {'state': s.state, **s.attributes} for entry in selected
+              if (s := p.hass.states.get(entry.entity_id)) is not None}
+    daily = panel["views"][0]
+    controls = visible_buttons(daily["cards"][0], states)
+    connection = {keys[key].entity_id for key in ('connect_interactive', 'close_interactive', 'read_interactive')}
+    assert {b['entity'] for b in controls} & connection == {connect.entity_id}
+    assert keys['watch_connection'].entity_id not in set(references(daily))
+    assert len(p.wire.calls) == wire_count
+    assert_clean(p)
+
 
 @pytest.mark.parametrize("language", ["es", "en"])
 async def test_real_registry_renames_two_entries_retained_identity_and_public_attributes(
@@ -42,8 +80,10 @@ async def test_real_registry_renames_two_entries_retained_identity_and_public_at
             if e.config_entry_id == p.watch.entry_id
         ]
 
-    expected_domains = {**DOMAINS, "watch_connection": "switch"}
-    assert len(selected()) == 37
+    original_domains = {**DOMAINS, "watch_connection": "switch", **CLOCK_DOMAINS}
+    assert len(original_domains) == 45 and len(SETTING_DOMAINS) == 3
+    expected_domains = original_domains | SETTING_DOMAINS | AUTO_TIME_DOMAINS
+    assert len(selected()) == len(original_domains) + len(SETTING_KEYS)
     keys = {e.unique_id.removeprefix(p.watch.unique_id + "_"): e for e in selected()}
     assert set(keys) == set(expected_domains)
     assert {key: e.domain for key, e in keys.items()} == expected_domains
@@ -138,26 +178,39 @@ async def test_real_registry_renames_two_entries_retained_identity_and_public_at
         )
         assert result.returncode == 0 and not result.stderr
         assert json.loads(result.stdout) == dashboard
-        assert set(references(dashboard)) == before_ids
+        assert set(references(dashboard)) < before_ids
+        assert {e.entity_id for e in selected()} == before_ids and len(before_ids) == 50
         foreign_ids = {
             e.entity_id
             for e in registry.entities.values()
             if e.config_entry_id == other.entry_id
         }
-        assert len(foreign_ids) == 37 and not set(references(dashboard)) & foreign_ids
+        assert len(foreign_ids) == len(expected_domains)
+        assert not set(references(dashboard)) & foreign_ids
+        from tests.dashboard.test_streamlined import walk
+        daily = dashboard["views"][0]
+        daily_refs = set(references(daily))
+        assert {keys[k].entity_id for k in CLOCK_KEYS} & daily_refs == {keys["read_clock_configuration"].entity_id}
+        setting_buttons = [n for n in walk(daily) if n.get("type") == "button"
+                           and n.get("entity") in {keys[k].entity_id for k in SETTING_KEYS}]
+        assert len(setting_buttons) == 3 + len(AUTO_TIME_DOMAINS)
+        assert {n["entity"] for n in setting_buttons} == {keys[k].entity_id for k in SETTING_KEYS}
+        assert all(n.get("show_state", False) == (n["entity"] not in {keys[k].entity_id for k in AUTO_TIME_DOMAINS})
+                   and n["tap_action"]["action"] == "more-info"
+                   and n["tap_action"]["confirmation"]["text"] for n in setting_buttons)
+        from homeassistant.helpers.template import Template
+        observed = keys['automatic_time_adjustment'].entity_id
+        summary = next(n['content'] for n in walk(daily) if observed in n.get('content', ''))
+        status = Template(summary, p.hass).async_render()
+        if p.hass.states.get(observed).state in ('enabled', 'disabled'):
+            assert ('sin confirmar' if language == 'es' else 'unconfirmed') in status
+        assert not attribute_rows(dashboard)
+        assert len(p.wire.calls) == wire_count
         assert all(
             p.hass.states.get(entity_id) is not None
             for entity_id in references(dashboard)
         )
 
-        # Attribute rows point to real producer fields, including capability attrs
-        # on unavailable Apply. Restored observations are stale, never invented.
-        for row in attribute_rows(dashboard):
-            state = p.hass.states.get(row["entity"])
-            assert row["attribute"] in state.attributes, (
-                row["entity"],
-                row["attribute"],
-            )
         assert not p.hass.states.get(
             next(
                 e.entity_id for e in selected() if e.unique_id.endswith("_steps_today")

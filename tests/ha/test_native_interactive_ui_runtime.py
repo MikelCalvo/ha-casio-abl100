@@ -19,6 +19,13 @@ from tests.ha.test_unified_sync_runtime import unified, drive, assert_clean, GRO
 from tests.ha.test_zone_entities import OLD_KEYS, ZONE_KEYS, SYNC_KEYS, ALARM_EDIT_KEYS
 from tests.ha.test_auto_unified_admission_runtime import producer
 
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 INTERACTIVE_KEYS = {'connect_interactive', 'read_interactive', 'close_interactive', 'interactive_connected'}
 OLD_BUTTONS = ('read_steps', 'read_alarms', 'read_time_zones', 'read_all')
 NAMES = {
@@ -92,9 +99,9 @@ async def test_exact_identity_translated_names_ids_and_initial_formatter(hass, e
         assert await hass.config_entries.async_setup(watch.entry_id)
         await hass.async_block_till_done()
         mapping = entities(p)
-        assert mapping.keys() == OLD_KEYS | ZONE_KEYS | SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | {'watch_connection'}, 'Exact old 36 plus listening switch'
-        assert len(mapping) == 37 and len({e.device_id for e in mapping.values()}) == 1
-        assert len({e.unique_id for e in mapping.values()}) == 37
+        assert mapping.keys() == OLD_KEYS | ZONE_KEYS | SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | CLOCK_KEYS | {'watch_connection'}, 'Exact old 36 plus listening switch'
+        assert len(mapping) == 37 + len(CLOCK_KEYS) and len({e.device_id for e in mapping.values()}) == 1
+        assert len({e.unique_id for e in mapping.values()}) == 37 + len(CLOCK_KEYS)
         for key, (suffix, name) in NAMES[language].items():
             domain = 'binary_sensor' if key == 'interactive_connected' else 'button'
             assert mapping[key].entity_id == f'{domain}.casio_abl_100we_{suffix}'

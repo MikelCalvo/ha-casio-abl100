@@ -1,14 +1,17 @@
 """One fixed unified transaction using the unchanged native generation owner."""
 import asyncio
+import logging
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 from homeassistant.components import bluetooth
 
 from bluetooth_data_tools import monotonic_time_coarse
+from aioesphomeapi.core import TimeoutAPIError
 
 from .auto_read import _finite_time, MAX_AGE
 from .native_alarms import NativeRead, select_proxy, _usable, _loaded
 from .native_api import NativeAPI
+from .transport import ReadError
 from .native_sync_adapter import NativeSyncAdapter
 from .sync_transport import (read_alarm_group, read_step_group, read_zone_group,
                              read_basic_group, read_auto_time_group, read_timer_group)
@@ -25,6 +28,38 @@ DESTINATIONS = (
 )
 
 
+_LOGGER = logging.getLogger(__name__)
+_DIAGNOSTIC_STAGES = frozenset(('admission', 'selection', 'wait', 'connect',
+                              'services', 'metadata', 'cleanup', *GROUPS))
+
+
+def _report_failure(error, stage, api=None):
+    """Best-effort finite projection; never format an exception or native text."""
+    try:
+        status, cleanup = 'unknown', 'not_attempted'
+        if type(api) is _SyncAPI:
+            stage = 'cleanup' if api.diagnostic_work_complete else api.diagnostic_stage
+            status = api.diagnostic_status
+            cleanup = api.session.sync_cleanup_result
+            # A disconnect nested inside a failed connect is still a connect
+            # failure. Only completed work makes a later failure cleanup-only;
+            # NativeRead already preserves primary work errors over cleanup.
+        if type(stage) is not str or stage not in _DIAGNOSTIC_STAGES:
+            stage = 'unknown'
+        if type(status) is not int or not -(2 ** 31) <= status < 2 ** 31:
+            status = 'unknown'
+        if type(cleanup) is not str or cleanup not in ('not_attempted', 'success', 'failed'):
+            cleanup = 'unknown'
+        kind = ('cancelled' if isinstance(error, asyncio.CancelledError) else
+                'timeout' if isinstance(error, (TimeoutError, TimeoutAPIError)) else
+                'invalid_data' if isinstance(error, (ValueError, ReadError)) else 'error')
+        _LOGGER.warning('Unified read failed: stage=%s kind=%s native_status=%s cleanup=%s',
+                        stage, kind, status, cleanup)
+    except BaseException:
+        # Observation must never replace an operation or caller cancellation.
+        pass
+
+
 class _SyncReadFailed(HomeAssistantError):
     def __str__(self):
         try:
@@ -38,14 +73,33 @@ class _SyncAPI(NativeAPI):
     def __init__(self, connection, valid, operational, observe_link):
         super().__init__(connection, valid, operational)
         self.observe_link = observe_link
+        self.diagnostic_stage = 'wait'
+        self.diagnostic_status = None
+        self.diagnostic_work_complete = False
+        self._diagnostic_fault = False
+        self._diagnostic_frozen = False
 
     async def bluetooth_device_connect(self, address, on_state, *args, **kwargs):
+        self.diagnostic_stage = 'connect'
+
         def state(connected, mtu, error):
+            # Capture before observe_link or either vendor/owner cleanup can
+            # turn an initial rejection into a later false/error-zero event.
+            if (not self._diagnostic_frozen and not self._diagnostic_fault
+                    and not (connected is True and type(error) is int and error == 0)):
+                self._diagnostic_fault = True
+                if type(error) is int and -(2 ** 31) <= error < 2 ** 31:
+                    self.diagnostic_status = error
             on_state(self.observe_link(connected, error), mtu, error)
 
         return await super().bluetooth_device_connect(address, state, *args, **kwargs)
 
+    async def bluetooth_gatt_get_services(self, *args, **kwargs):
+        self.diagnostic_stage = 'services'
+        return await super().bluetooth_gatt_get_services(*args, **kwargs)
+
     async def bluetooth_device_disconnect(self, *args, **kwargs):
+        self._diagnostic_frozen = True
         try:
             result = await super().bluetooth_device_disconnect(*args, **kwargs)
         except BaseException:
@@ -150,6 +204,8 @@ class NativeSyncRead(NativeRead):
         self.session._schedule_alarm_delivery()
 
     def make_adapter(self, metadata):
+        if type(self.api) is _SyncAPI:
+            self.api.diagnostic_stage = 'metadata'
         return NativeSyncAdapter(self.api, self.target, metadata,
                                  lambda: self.valid() and self.link, self.generation_valid)
 
@@ -157,6 +213,8 @@ class NativeSyncRead(NativeRead):
         readers = (read_alarm_group, read_step_group, read_zone_group,
                    read_basic_group, read_auto_time_group, read_timer_group)
         for group, reader, destinations in zip(GROUPS, readers, DESTINATIONS, strict=True):
+            if type(self.api) is _SyncAPI:
+                self.api.diagnostic_stage = group
             self.guard()
             adapter.guard()
             self.session.sync_group_results[group] = 'reading'
@@ -165,6 +223,11 @@ class NativeSyncRead(NativeRead):
                 snapshot = await reader(adapter)
                 self.guard()
                 adapter.guard()
+                safety = self.session.clock_safety
+                if group == 'auto_time' and safety is not None and safety.auto_time_pending:
+                    self.session.sync_group_results[group] = 'withheld'
+                    self.session._schedule_alarm_delivery()
+                    continue
                 observed_at = dt_util.utcnow()
                 self.guard()
                 adapter.guard()
@@ -179,6 +242,8 @@ class NativeSyncRead(NativeRead):
                 raise
             self.session._queue_observation_save(group)
             self.session._schedule_alarm_delivery()
+        if type(self.api) is _SyncAPI:
+            self.api.diagnostic_work_complete = True
 
     def remove_notifications(self):
         if self.adapter is not None:
@@ -194,6 +259,8 @@ async def read_all(session, *, admission=None):
         raise _SyncReadFailed(translation_domain='casio_abl100', translation_key='sync_read_failed')
     session.tasks.add(task)
     active = False
+    reader = None
+    diagnostic_stage = 'admission'
     try:
         if task.cancelling():
             raise asyncio.CancelledError
@@ -208,6 +275,9 @@ async def read_all(session, *, admission=None):
                 if select_proxy(session.hass, device) is not admission.entry:
                     raise ValueError('Automatic read source changed')
             active = True
+            if session.clock_safety is not None:
+                session.clock_safety.auto_time_release = None
+            diagnostic_stage = 'selection'
             session.sync_group_results = dict.fromkeys(GROUPS, 'not_attempted')
             session.sync_cleanup_result = 'not_attempted'
             for _value, _timestamp, freshness in DESTINATIONS:
@@ -229,6 +299,7 @@ async def read_all(session, *, admission=None):
                 raise RuntimeError('Unified generation lost during cleanup')
             session.sync_result = 'success'
     except BaseException as error:
+        _report_failure(error, diagnostic_stage, reader.api if reader is not None else None)
         if active:
             cancelled = session.closed or task.cancelling()
             session.sync_result = 'cancelled' if cancelled else (

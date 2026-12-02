@@ -46,7 +46,8 @@ async def test_unknown_before_manual_read_and_no_setup_poll():
     add_update_listener = Mock(return_value=cancel_update)
     on_unload = Mock()
     cancel_stop = Mock()
-    hass = SimpleNamespace(bus=SimpleNamespace(async_listen_once=Mock(return_value=cancel_stop)), config_entries=SimpleNamespace(
+    hass = SimpleNamespace(is_stopping=False, async_add_executor_job=AsyncMock(return_value=True),
+        bus=SimpleNamespace(async_listen_once=Mock(return_value=cancel_stop)), config_entries=SimpleNamespace(
         async_forward_entry_setups=forward, async_unload_platforms=AsyncMock(return_value=True),
     ))
     entry = SimpleNamespace(entry_id='syntheticalarmentry', data={'address': ADDR}, unique_id=ADDR, options={},
@@ -56,7 +57,7 @@ async def test_unknown_before_manual_read_and_no_setup_poll():
                              blocked=False, result=None, submitted=False)
     from custom_components.casio_abl100.alarm_draft_storage import AlarmDraftStorage
     storage = SimpleNamespace(async_load_into=AsyncMock(), async_close=AsyncMock())
-    with patch('custom_components.casio_abl100.alarm_draft_storage.AlarmDraftStorage', return_value=storage), patch('custom_components.casio_abl100.alarm_write_safety.AlarmWriteSafety', return_value=safety), patch('custom_components.casio_abl100.EntryObservations', return_value=observations), patch('custom_components.casio_abl100.establish_connection') as connect:
+    with patch('custom_components.casio_abl100.clock_write_safety.ClockWriteSafety', return_value=safety), patch('custom_components.casio_abl100.alarm_draft_storage.AlarmDraftStorage', return_value=storage), patch('custom_components.casio_abl100.alarm_write_safety.AlarmWriteSafety', return_value=safety), patch('custom_components.casio_abl100.EntryObservations', return_value=observations), patch('custom_components.casio_abl100.establish_connection') as connect:
         await async_setup_entry(hass, entry)
         assert entry.runtime_data.alarm_snapshot is None
         assert entry.runtime_data.alarm_last_sync is None

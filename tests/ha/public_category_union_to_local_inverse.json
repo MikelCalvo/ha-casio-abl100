@@ -1,0 +1,266 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "90a6bde714c97fd8ed720c0211d3d20dce7b7cc791b9f2c561659b9d7bad4db0",
+    "candidate_sha256": "8e43879af65b5ef57d98ce49c61c10475af1c45e4a720d8b509cce12e2fa2195",
+    "hunks": [
+      [
+        16,
+        17,
+        "84a82537e0a1ee1a7cb965cce80f0a1173c909ea2549a9363c705972af6c0256",
+        ""
+      ],
+      [
+        711,
+        712,
+        "48e048a56dea60771ec0ef44ec9a9f82f7105086eac916a357014e3d6bcd7ce9",
+        "    steps, all_reads, retained = (options.get(key, False) for key in (\n        'auto_read_steps', 'auto_read_all', 'auto_connect_retained'))\n    enabled = (steps, all_reads, retained)\n"
+      ],
+      [
+        714,
+        716,
+        "a67e7e3de5ec5da988c4dc822a3a966ff6275211f63fe25c84700640a046d985",
+        "    return 'retained' if retained else 'all' if all_reads else 'steps' if steps else None\n"
+      ]
+    ]
+  },
+  "auto_read.py": {
+    "baseline_sha256": "1ca8f7c6008dbeb57a6594e9b331dd85dad4e8a3b7bfa5780216a8900fb73833",
+    "candidate_sha256": "df21d3b025d8a8c870d553902217acdb2ea4c03cbe47cc210510d63ed7040a17",
+    "hunks": [
+      [
+        2,
+        3,
+        "a573797ab71c2e157bd03ea306c1283be05df256e7c47ea8f4ab0b303777b9a5",
+        "from datetime import timedelta\n"
+      ],
+      [
+        21,
+        23,
+        "170481284c97542ee360c430d0ec76cce843b0198bdbd546a80b6ef02306d7ab",
+        ""
+      ],
+      [
+        62,
+        70,
+        "f71c05e017dbae70792029e727e1fb025828fda646e2e20f13f0b06626b618f7",
+        ""
+      ],
+      [
+        141,
+        184,
+        "3bc7c72447c77e840063efe9a75fd7bc6a53d67f42d7d682a92402af41234de5",
+        ""
+      ],
+      [
+        214,
+        215,
+        "087b0a3cf5ea0a2a7cc0bbba2c1603ca28e6b9b5f579a535910460bc4430d745",
+        ""
+      ],
+      [
+        240,
+        241,
+        "6c890c5316e5853c0c0fc9ae82d5bb1ccee01c493959d00ef9eef3095f4d3c02",
+        "        if cached is not None:\n"
+      ],
+      [
+        245,
+        246,
+        "ac97bbf1999c336c48207593071d874dc428cf4ec46eec29db6979bca6526008",
+        "            if self.mode in ('all', 'retained'):\n"
+      ],
+      [
+        275,
+        276,
+        "ac97bbf1999c336c48207593071d874dc428cf4ec46eec29db6979bca6526008",
+        "            if self.mode in ('all', 'retained'):\n"
+      ],
+      [
+        285,
+        286,
+        "087b0a3cf5ea0a2a7cc0bbba2c1603ca28e6b9b5f579a535910460bc4430d745",
+        ""
+      ],
+      [
+        345,
+        346,
+        "810556c9a68df254afc6dae5360ad5c7bb8c13504569381d9e5b020c0190fd08",
+        ""
+      ],
+      [
+        372,
+        373,
+        "26ee076d4252d5cc52655f9d5eb63a632ac6f343ccf42f694f9405a0b3ffffd9",
+        "        if self._suspended:\n"
+      ],
+      [
+        377,
+        378,
+        "34e20e0dcd241f43093857b09c4de75d9144a880aa7b5497e616d516f445ce2e",
+        "            if not self._raw_started:\n"
+      ],
+      [
+        388,
+        388,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "            # A callback-registration or validation fault is not proxy startup.\n"
+      ],
+      [
+        389,
+        393,
+        "7e85ffd1712da682073d573421dfdf92a5998566d3c8ecb890376d571922da9d",
+        ""
+      ],
+      [
+        402,
+        408,
+        "9ddbe115e1c13598996b2930718a2509d95a79f1e5c04be24793087982ca43d0",
+        "            self.revoke_retained_retry()\n"
+      ],
+      [
+        418,
+        421,
+        "c4c709906cf96ad044688f40d4516653bc23313d92c8078bf7ca28dc6cba3160",
+        ""
+      ],
+      [
+        570,
+        571,
+        "087b0a3cf5ea0a2a7cc0bbba2c1603ca28e6b9b5f579a535910460bc4430d745",
+        ""
+      ],
+      [
+        579,
+        580,
+        "6c890c5316e5853c0c0fc9ae82d5bb1ccee01c493959d00ef9eef3095f4d3c02",
+        "        if cached is not None:\n"
+      ],
+      [
+        582,
+        587,
+        "dbb5b13b848967712cbf93b915ccc3d763a0e293d55310a57a760373893d4eef",
+        ""
+      ],
+      [
+        595,
+        596,
+        "82619e6dbe3812c8d083fbc640482426d17281f33680bfbaeaa8fecb52a02def",
+        "        if self.mode in ('all', 'retained'):\n"
+      ]
+    ]
+  },
+  "config_flow.py": {
+    "baseline_sha256": "ed10861292506356a38829e48579151e4776b4e5e1b97270e5aab8476222b48f",
+    "candidate_sha256": "9eec14cd27f5cdfdd03fd65ee0838ad674fd5a2afd9042e2da57708b0ce57e62",
+    "hunks": [
+      [
+        7,
+        8,
+        "ea1a24025490974acd21821851f86813b08bf6d46b5999afff3472ad4db06f81",
+        "from . import DOMAIN\n"
+      ],
+      [
+        51,
+        52,
+        "f1c93c0f848caeecca211f15f39fc4b640d7c5431ab14415f213d95736f55401",
+        "        if any(entry.options.get(key, False) is not False for key in ('auto_read_steps', 'auto_read_all', 'auto_connect_retained')):\n"
+      ],
+      [
+        118,
+        119,
+        "3da4b235c6f950545bd47332b27d31532feec7706c52137d2f00ce661ab1a3de",
+        "            for key in ('auto_read_steps', 'auto_read_all', 'auto_connect_retained'):\n"
+      ],
+      [
+        121,
+        122,
+        "03a626fe3e284af6b099675343c796c341030125964da533adcf6c844cb39058",
+        "            if not errors and sum(user_input[key] for key in (\n                    'auto_read_steps', 'auto_read_all', 'auto_connect_retained')) > 1:\n"
+      ],
+      [
+        130,
+        132,
+        "394888faad539882d33fcdb1689d900ccc2bdb85880023f02321dcecc4646f5f",
+        "                vol.Required('auto_read_steps', default=self.config_entry.options.get(\n                    'auto_read_steps', False,\n                )): bool,\n                vol.Required('auto_read_all', default=self.config_entry.options.get(\n                    'auto_read_all', False,\n                )): bool,\n                vol.Required('auto_connect_retained', default=self.config_entry.options.get(\n                    'auto_connect_retained', False,\n                )): bool,\n"
+      ]
+    ]
+  },
+  "diagnostics.py": {
+    "baseline_sha256": "05727a8784408a8be82d34c5a6b828fbf54f358548e52d29338f751e4ca8d209",
+    "candidate_sha256": "688083af2eb9cd0d49cc7ba8a8ea05c08ac20d966c0e8a0b59b182741aea4a16",
+    "hunks": [
+      [
+        107,
+        110,
+        "72bb1c69ae92d1bd1882a11325317be1f3193cbc98f438e5c26c5d62429c1989",
+        ""
+      ]
+    ]
+  },
+  "strings.json": {
+    "baseline_sha256": "c77e6fe26f43657ed18c31272aa6090ae670ad15d5ad26d1f46ab29cabb1a24c",
+    "candidate_sha256": "8a4b7fb93d24db84a704470dbb3719a9df57ec01bf3ed9856cf2f26cd7570c5f",
+    "hunks": [
+      [
+        161,
+        162,
+        "3ba507eff529c8cc22bfcc8605f3c767530ff1e585270809daee1e18607faa14",
+        "        \"description\": \"Experimental and opt-in: select at most one automatic mode. Bluetooth advertising indicates an availability window, not recognition of CNCT. Reading all data requires an available native ESPHome source and a live advertisement carrying a supported name. Connect and retain reads once and keeps the link until loss or explicit close, without idle or session-lifetime expiry. Physical permanence is not guaranteed and no settings are written automatically. Turn all modes off before changing the address.\",\n"
+      ],
+      [
+        165,
+        167,
+        "cc9b6588b8a6606d7227a94fae2f0ea97066ba9ad64dd2ba5021dbbfb0f26cbc",
+        "          \"auto_connect_retained\": \"Connect and retain when watch becomes available\"\n"
+      ]
+    ]
+  },
+  "switch.py": {
+    "baseline_sha256": "2d23b309558e4db94d98931f63e9d05807254c93eedcac2291e137e4320961d8",
+    "candidate_sha256": "7cd0db8995fa2b965b02e286f6e4f88e031184f19a4e58cbb0fb7a2350ea903c",
+    "hunks": [
+      [
+        52,
+        53,
+        "1b694a1e3b6724f65cd4500268dc439c6de6ee61d4d5a4a4cd5ea112ca51fa55",
+        "        options = {**entry.options, 'auto_connect_retained': enabled}\n"
+      ]
+    ]
+  },
+  "translations/en.json": {
+    "baseline_sha256": "c77e6fe26f43657ed18c31272aa6090ae670ad15d5ad26d1f46ab29cabb1a24c",
+    "candidate_sha256": "8a4b7fb93d24db84a704470dbb3719a9df57ec01bf3ed9856cf2f26cd7570c5f",
+    "hunks": [
+      [
+        161,
+        162,
+        "3ba507eff529c8cc22bfcc8605f3c767530ff1e585270809daee1e18607faa14",
+        "        \"description\": \"Experimental and opt-in: select at most one automatic mode. Bluetooth advertising indicates an availability window, not recognition of CNCT. Reading all data requires an available native ESPHome source and a live advertisement carrying a supported name. Connect and retain reads once and keeps the link until loss or explicit close, without idle or session-lifetime expiry. Physical permanence is not guaranteed and no settings are written automatically. Turn all modes off before changing the address.\",\n"
+      ],
+      [
+        165,
+        167,
+        "cc9b6588b8a6606d7227a94fae2f0ea97066ba9ad64dd2ba5021dbbfb0f26cbc",
+        "          \"auto_connect_retained\": \"Connect and retain when watch becomes available\"\n"
+      ]
+    ]
+  },
+  "translations/es.json": {
+    "baseline_sha256": "2ded898088389e532f6096d7e0e212aff90cc886de04186dff78d20218c5d74a",
+    "candidate_sha256": "c2f9d2311ca8204e3a84fa5c927e52200d57f2486c35df5c0386a4566246dbfc",
+    "hunks": [
+      [
+        161,
+        162,
+        "b8a0ee42291bd20aae18cff4bb50b9768a16b1779234ce901a6bcc7b8594648e",
+        "        \"description\": \"Experimental y opcional: selecciona como máximo un modo automático. Los anuncios Bluetooth solo indican una ventana de disponibilidad, no reconocen CNCT. Leer todos los datos requiere una fuente ESPHome nativa disponible y un anuncio en vivo que incluya un nombre compatible. Conectar y mantener lee una vez y conserva el enlace hasta su pérdida o cierre explícito, sin caducidad por inactividad o duración de sesión. No garantiza permanencia física ni escribe ajustes automáticamente. Desactiva todos los modos antes de cambiar la dirección.\",\n"
+      ],
+      [
+        165,
+        167,
+        "3e8a7f0eecae98529f225d443b272ffb1e86940aa0d0ddafaab13cbc7f3dcb36",
+        "          \"auto_connect_retained\": \"Conectar y mantener al detectar el reloj\"\n"
+      ]
+    ]
+  }
+}

@@ -2,9 +2,7 @@
 
 ## Status
 
-`settings_write.py` is a **pure, unwired preparation module**, not a new Home Assistant control or a working physical writer. It never opens Bluetooth, submits requests, reads the host clock, changes drafts or stores raw baselines. Its tests use invented source-derived buffers, not watch captures. Existing native reads and alarm editing are unchanged.
-
-The next physical trial should first validate the new connection policy. These helpers alone are **not** enough to enable settings editing: native ownership, fresh baseline acquisition, conflict detection, durable uncertainty handling, explicit Apply and complete readback still need their own implementation and review.
+`settings_write.py` is a **pure preparation module**. It never opens Bluetooth, submits requests, reads the host clock, changes drafts or stores raw baselines. Its tests use invented source-derived buffers, not watch captures. The native automatic adjustment controls wrap the auto-time preparer in the retained-owner operation, with a first-GET baseline, durable uncertainty handling and reconciliation only on a proven successor link. See [the control guide](auto-time-setting.md); the codec alone grants no runtime or physical authority.
 
 ## API and exact limits
 

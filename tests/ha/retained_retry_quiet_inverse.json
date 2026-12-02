@@ -1,0 +1,80 @@
+{
+  "auto_read.py": {
+    "baseline_sha256": "31578a488f8ef764a86d0441c0ed60e6b60a196551c92228c0425d9c805e9068",
+    "candidate_sha256": "b9176faf43cf096cb9b6b297cf1e68d20d8bde5d3ac508a00999088ac4394ef6",
+    "hunks": [
+      [
+        57,
+        58,
+        "821ef3ab6e769bde0940efadcbd4f3aff3766ed2cd26fdfa55ea01bcbb004733",
+        ""
+      ],
+      [
+        61,
+        64,
+        "1f00b6e6383e5e9ac08abe32a56cdd3de61803e459eb6df231310742227ff595",
+        ""
+      ],
+      [
+        65,
+        71,
+        "4b24a6bbca3bf572d690ebd3bb24165506e59e68ee923198e3bd33884bd95f6b",
+        "        return (self._retained_retry is not None or\n                (self._pending_retry is not None and not self._pending_retry.consumed))\n"
+      ],
+      [
+        75,
+        79,
+        "a7202610ea934a103ee6dbd4018df8e8f497be0805d228981aeff81948b1386f",
+        "        return self._has_unspent_retry() and not self.session.closed and self._retry_ready()\n"
+      ],
+      [
+        85,
+        86,
+        "caf2adb8ee4d2930659354e4151dde197e2478f1d3f981894a43f4f3a1b24aec",
+        ""
+      ],
+      [
+        94,
+        95,
+        "8fa5735ee20b237a23e5ce06fdc68588e709a93f104fc0b25825d523b99bce7a",
+        ""
+      ],
+      [
+        98,
+        105,
+        "a5d6f0aec3778f0466d769e88afdb1fb16098a09b4a23974c1d1de9cf8378695",
+        ""
+      ],
+      [
+        149,
+        150,
+        "b4e2f60ee85e35136fbb69f9e5c0da9b3a2a39293dbea1a1e9b79699fe24d5c5",
+        "            self.session._schedule_alarm_delivery()\n"
+      ],
+      [
+        152,
+        157,
+        "949acaa013886142576c86ee77a31939c91793e1bf4c8f86ca3e7d1f1250f8fc",
+        "        publish = self.retained_retry_actionable\n"
+      ],
+      [
+        161,
+        162,
+        "44bf5cea32c9463731e51cc113631fa4954444fe76f0182164f508ba8f12286b",
+        "    def _now(self):\n"
+      ],
+      [
+        164,
+        170,
+        "29a131e1b145b720dc339abaaaa4a42990c8bd9701a36faae60b3cbd095fa452",
+        ""
+      ],
+      [
+        305,
+        311,
+        "2f74f98a2ac5abcd256d6b371f25f4993e20f071d282d2a93d04b13615a75fb1",
+        "        if self._stopped or self._faulted or self._raw_valid():\n"
+      ]
+    ]
+  }
+}

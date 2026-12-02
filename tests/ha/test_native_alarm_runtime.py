@@ -29,6 +29,13 @@ import pytest
 from custom_components.casio_abl100 import DOMAIN
 from tests.protocol.test_native_alarm_adapter import metadata
 
+
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
 ADDRESS = 'AA:BB:CC:DD:EE:FF'
 TARGET = int(ADDRESS.replace(':', ''), 16)
 SOURCE = '11:22:33:44:55:66'
@@ -287,7 +294,7 @@ async def test_native_real_button_wait_read_and_existing_publication(native):
         for e in er.async_get(hass).entities.values()
         if e.config_entry_id == native.watch.entry_id
     }
-    assert len(ids) == 11 + 4 + 4 + 4 + 13 + 1 and not native.wire.calls
+    assert len(ids) == 11 + 4 + 4 + 4 + 13 + 1 + len(CLOCK_KEYS) and not native.wire.calls
     from tests.ha.test_zone_entities import assert_zone_addition
     assert_zone_addition(native.hass, native.watch)
     task = await armed(native)

@@ -1,0 +1,198 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "cb1e003dbeee797f73e2eab15b85206ba1d21c1c1d0a8cc9609e9fb68c333025",
+    "hunks": [
+      [
+        129,
+        130,
+        "46a16c1986dec0564769d836ba568d9bfd78d4ae2dd608175fe8d24df5e57dd1",
+        "    async def _clock_action(self, action):\n"
+      ],
+      [
+        133,
+        134,
+        "64814ab0c65ffe18f67747919870a2295592bc35b45a8991cf0f6d3d7c1006f5",
+        "        if (not operable(self) or controller is None or not controller.usable\n"
+      ],
+      [
+        141,
+        143,
+        "94495dace9d0eadc07fef6e7399bb034de6f74800d7af4de33e06a92cba64334",
+        "                               draft.primary_time_zone, draft.secondary_offset)\n"
+      ],
+      [
+        170,
+        181,
+        "19ad3e87061296897cd0d5df461c831eb051103560b3ddb891a3c7c23a877284",
+        ""
+      ],
+      [
+        183,
+        186,
+        "77aaac5f87ecc0a49bdd3b21c8ac66e622bc36cc9b5e9013639dbc9b6135cf0d",
+        ""
+      ]
+    ]
+  },
+  "clock_editing.py": {
+    "baseline_sha256": "bcc03d3defebb7a939d3b6281597054f119c8b59a2b6763b6d60eb3989a3b596",
+    "hunks": [
+      [
+        17,
+        18,
+        "6fa1dc498119b285dbf85e8a2210877a45e6358e77478030b91060f7bf740e23",
+        ""
+      ]
+    ]
+  },
+  "native_clock_edit.py": {
+    "baseline_sha256": "4d57ff01ff3a014506fc4e16d43899f58dd5b4c62e81fc80d8dc3d7c5a3e5cf1",
+    "hunks": [
+      [
+        11,
+        14,
+        "addc23a6b75ee3fa6606e65af3b33a7a0a9e48b03a8556b1d6ab3592f1af0120",
+        "from .settings import parse_zone_settings\n"
+      ],
+      [
+        74,
+        77,
+        "3ac019874f5bc8d4932c8f77c6f4a2497135b85056f35793acda11e35d294e65",
+        ""
+      ],
+      [
+        108,
+        109,
+        "6de7bf0f054654c597e287744f31220d0703157c9c3eb0569211f6e3d6b8d646",
+        "        elif not raw or raw[0] in (0x1d, 0x1e, 0xff):\n"
+      ],
+      [
+        113,
+        114,
+        "4cea0939b7afcd6636abb13781d67c3c7c628e3cf9c003d5666830a42e937364",
+        "        if self.index >= 6 or data != QUERIES[self.index % 3]:\n"
+      ],
+      [
+        134,
+        163,
+        "03b8f03227f4ddc957a2b0be0ecbecd36e74e8cd522b60d648b26d1dcee8ea99",
+        ""
+      ],
+      [
+        177,
+        179,
+        "2348bc60be174b83b13e155225038ae279e8f20256186b74b4ecb96168506906",
+        ""
+      ],
+      [
+        183,
+        185,
+        "79baa10b5676f0a40b384171b914ae6219a9a4c2fe0fa7603f09ec5e09c9696c",
+        ""
+      ],
+      [
+        188,
+        194,
+        "19a854ab39cac50f3704bc137676f319b29863171454ffb288830892ba1dce2c",
+        "            primary = request.action in ('apply_primary_time_draft', 'sync_primary_time')\n            if primary:\n                reference = utcnow() if request.action == 'sync_primary_time' else request.target\n"
+      ],
+      [
+        197,
+        199,
+        "df87033534f05ff592458cda3ed8980acc3c810813560a5058e2a2ca4846f886",
+        "            plan = prepare_clock_configuration(*baseline, intent)\n"
+      ],
+      [
+        207,
+        208,
+        "e8e25f0763a8888756b3cea66abfbc14895bd65f86277f87c1644b5ab2e17dfa",
+        "                if request.action == 'sync_primary_time':\n"
+      ],
+      [
+        212,
+        214,
+        "02e6c815002fe015873310e40e44ace15be98f7fe8cf08b802b73ac74537b38d",
+        "                    if refreshed != intent:\n"
+      ],
+      [
+        226,
+        228,
+        "e7b74e338b342279d5ce041b8f883b4b113f7278d2efa652d7733cc3bf27a79d",
+        ""
+      ],
+      [
+        251,
+        253,
+        "7cb5ad44a4c190aafc951825886f2432ee90ae9fc1a9c7b0bda3d31b0a6dad95",
+        "    if outcome.result in ('att_completed', 'unchanged'):\n"
+      ]
+    ]
+  },
+  "native_interactive.py": {
+    "baseline_sha256": "cad2aada263c3bb934a5e260ed232931aefd5d503b8d4a7c8e00de155cf1da2e",
+    "hunks": [
+      [
+        463,
+        464,
+        "68dddbdc69c38473ef27796ec115a2e3e6a44f829133d608d8da46f55c92d44a",
+        "                         and data and data[0] in (0x09, 0x1d, 0x1e))\n"
+      ],
+      [
+        468,
+        472,
+        "9be39bc7511a4802371af71d63049563113b011322493c864277b4e024f03acd",
+        "            self.reader.session.zones_fresh = False\n"
+      ]
+    ]
+  },
+  "select.py": {
+    "baseline_sha256": "64abc55ee06d88b4ff29f7d5722b451e50acd806c9a9917fa48af91acc3d4c2a",
+    "hunks": [
+      [
+        21,
+        85,
+        "39127ea659d68e7b64469aac2cf1b5b6387d6a8b359cf591adde7f05b8faa8c9",
+        ""
+      ],
+      [
+        86,
+        90,
+        "741c2ee893d8cc325ec892ca5aa2aba7563ed06c7e8fd6dbe12c7f7e6d5d4d30",
+        "    async_add_entities([PrimaryZoneDraft(entry.runtime_data)])\n"
+      ]
+    ]
+  },
+  "strings.json": {
+    "baseline_sha256": "778c0a2df781fcd3320b98f82424bb5c1f3498f0d3cdd89b69bf39afcde34cdf",
+    "hunks": [
+      [
+        34,
+        35,
+        "0f42fcb442cca2688760d806e49017e5c1228f721d17c264c2f745a8762a1e1f",
+        "    \"select\": {\"primary_time_zone_draft\": {\"name\": \"Main target time zone\"}},\n"
+      ]
+    ]
+  },
+  "translations/en.json": {
+    "baseline_sha256": "778c0a2df781fcd3320b98f82424bb5c1f3498f0d3cdd89b69bf39afcde34cdf",
+    "hunks": [
+      [
+        34,
+        35,
+        "0f42fcb442cca2688760d806e49017e5c1228f721d17c264c2f745a8762a1e1f",
+        "    \"select\": {\"primary_time_zone_draft\": {\"name\": \"Main target time zone\"}},\n"
+      ]
+    ]
+  },
+  "translations/es.json": {
+    "baseline_sha256": "d3be46b64d2c2c93347586e85902d9d2e0260dae7a3af2aa06fb78434f8ca18f",
+    "hunks": [
+      [
+        34,
+        35,
+        "85fb34766755fa27fc422d58769f22018ca497460aed8e59a46412325c4ccc3c",
+        "    \"select\": {\"primary_time_zone_draft\": {\"name\": \"Zona objetivo principal\"}},\n"
+      ]
+    ]
+  }
+}

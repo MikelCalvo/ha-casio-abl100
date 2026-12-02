@@ -1,4 +1,11 @@
 """Finite affected-consumer acceptance, installed API methods and real HA."""
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 import asyncio
 import gc
 import json
@@ -346,8 +353,8 @@ async def test_real_ha_names_and_measured_ids(language, hass, enable_custom_inte
     }[language]
     from tests.ha.test_zone_entities import SYNC_KEYS, INTERACTIVE_KEYS
     from tests.ha.test_zone_entities import ALARM_EDIT_KEYS
-    assert {key: e.entity_id for key, e in entities.items() if key not in SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | {'watch_connection'}} == expected
-    assert entities.keys() == expected.keys() | SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | {'watch_connection'}
+    assert {key: e.entity_id for key, e in entities.items() if key not in SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | CLOCK_KEYS | {'watch_connection'}} == expected
+    assert entities.keys() == expected.keys() | SYNC_KEYS | INTERACTIVE_KEYS | ALARM_EDIT_KEYS | CLOCK_KEYS | {'watch_connection'}
     for key, name in names.items():
         assert hass.states.get(entities[key].entity_id).attributes['friendly_name'] == 'Casio ABL-100WE ' + name
         assert entities[key].disabled_by is None
@@ -604,7 +611,12 @@ async def test_unload_before_observer_delivery_and_populated_diagnostics_whiteli
     assert zone.session.zones_fresh and zone.session.zone_snapshot is not None
     assert not seen
     diagnostics = await async_get_config_entry_diagnostics(real, zone.watch)
-    assert set(diagnostics) == {'model', 'has_successful_read', 'last_sync', 'record_date', 'fresh', 'window_observation'}
+    assert set(diagnostics) == {'model', 'has_successful_read', 'last_sync', 'record_date', 'fresh',
+                               'interactive_failure', 'window_observation'}
+    assert diagnostics['window_observation'] is None
+    assert diagnostics['interactive_failure'] == dict(
+        state='no_controller', source=None, exception_class=None, exception_code=None,
+        failure_phase='unknown', native_stage=None, native_status=None)
     assert '-330' not in json.dumps(diagnostics) and 'zone' not in json.dumps(diagnostics)
     assert await real.config_entries.async_unload(zone.watch.entry_id)
     assert all(handle.cancelled() for handle, _ in queued)
@@ -705,10 +717,20 @@ async def test_external_faults_never_publish_partial_group(zone, fault, kind):
 @pytest.mark.parametrize('index', range(3))
 @pytest.mark.parametrize('kind', ['short', 'wrong_index', 'duplicate', 'missing'])
 async def test_real_service_rejects_each_bad_response(zone, index, kind):
-    from custom_components.casio_abl100 import native_zones
-    original = native_zones.read_zone_settings
-    async def short(adapter, timeout):
-        return await original(adapter, timeout=.02)
+    from custom_components.casio_abl100 import zone_transport
+    original = zone_transport._stage
+    submitted = []
+    zone.wire.before_zone = submitted.append
+    expired_waits = []
+
+    async def stage(label, operation, timeout):
+        # Only the deliberately missing response may expire early. The
+        # subscribed link and actual GET must already exist at that point.
+        if kind == 'missing' and label == 'await zone response' and submitted == list(range(index + 1)):
+            expired_waits.append(index)
+            timeout = .02
+        return await original(label, operation, timeout)
+
     if kind == 'short':
         zone.wire.zone_frames[index] = FRAMES[index][:-1]
     elif kind == 'wrong_index':
@@ -720,13 +742,16 @@ async def test_real_service_rejects_each_bad_response(zone, index, kind):
             if i == index:
                 asyncio.get_running_loop().call_soon(zone.wire.emit, BluetoothGATTNotifyDataResponse(address=TARGET, handle=61, data=FRAMES[index]))
         zone.wire.after_zone = extra
-    with patch.object(native_zones, 'read_zone_settings', short):
+    with patch.object(zone_transport, '_stage', stage):
         task = await start(zone)
         zone.wire.raw()
         with pytest.raises(HomeAssistantError):
             await task
     assert zone.session.zone_snapshot is None and not zone.session.zones_fresh
-    assert len([call for call in zone.wire.calls if isinstance(call, BluetoothGATTWriteRequest)]) == index + 1
+    writes = [bytes(call.data) for call in zone.wire.calls if isinstance(call, BluetoothGATTWriteRequest)]
+    assert writes == list(QUERIES[:index + 1])
+    assert submitted == list(range(index + 1))
+    assert expired_waits == ([index] if kind == 'missing' else [])
     clean(zone)
 
 @pytest.mark.asyncio

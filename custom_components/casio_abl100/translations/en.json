@@ -30,6 +30,9 @@
     }
   },
   "entity": {
+    "datetime": {"primary_time_draft": {"name": "Main target instant (HA display zone)"}},
+    "number": {"secondary_standard_offset_draft": {"name": "Secondary standard UTC offset (DST preserved)"}, "auto_time_adjustment_minute": {"name": "Automatic adjustment minute"}},
+    "select": {"primary_time_zone_draft": {"name": "Main target time zone"}, "primary_time_zone": {"name": "Primary time zone"}, "secondary_time_zone": {"name": "Secondary time zone"}, "time_format_setting": {"name": "Time format setting"}, "auto_time_setting": {"name": "Watch automatic time adjustment", "state": {"enabled": "Enabled", "disabled": "Disabled"}}},
     "time": {"alarm_1_time_draft": {"name": "Alarm 1 time draft"}, "alarm_2_time_draft": {"name": "Alarm 2 time draft"}, "alarm_3_time_draft": {"name": "Alarm 3 time draft"}, "alarm_4_time_draft": {"name": "Alarm 4 time draft"}, "alarm_5_time_draft": {"name": "Alarm 5 time draft"}},
     "switch": {"watch_connection": {"name": "Listen for watch"}, "alarm_1_enabled_draft": {"name": "Alarm 1 enabled draft"}, "alarm_2_enabled_draft": {"name": "Alarm 2 enabled draft"}, "alarm_3_enabled_draft": {"name": "Alarm 3 enabled draft"}, "alarm_4_enabled_draft": {"name": "Alarm 4 enabled draft"}, "alarm_5_enabled_draft": {"name": "Alarm 5 enabled draft"}, "hourly_signal_draft": {"name": "Hourly signal draft"}},
     "sensor": {
@@ -92,6 +95,11 @@
       }
     },
     "button": {
+      "sync_primary_time": {"name": "Synchronize main time now"},
+      "apply_primary_time_draft": {"name": "Send main target instant"},
+      "apply_secondary_offset_draft": {"name": "Send secondary standard offset"},
+      "discard_clock_draft": {"name": "Discard clock targets"},
+      "read_clock_configuration": {"name": "Read clock configuration only"},
       "apply_alarm_draft": {"name": "Apply alarm draft"},
       "discard_alarm_draft": {"name": "Discard alarm draft"},
       "connect_interactive": {"name": "Connect watch"},
@@ -112,6 +120,7 @@
     }
   },
   "exceptions": {
+    "clock_action_failed": {"message": "Clock action refused or incomplete. Review configuration and operation metadata."},
     "alarm_apply_disconnected": {"message": "Connect the watch before sending changes."},
     "alarm_apply_busy": {"message": "The watch is busy; wait before sending."},
     "alarm_apply_empty": {"message": "There are no pending changes to send."},
@@ -150,7 +159,7 @@
     "step": {
       "init": {
         "title": "Casio ABL-100WE",
-        "description": "Experimental: select at most one mode. Observe windows captures advertising passively without connecting or reading. Automatic steps/all-data readers and retained connection are active; they require watch advertising, not proof of CNCT. Observe/all-data/retained modes require an available native ESPHome source. Retained mode reads and keeps the link until loss or close; physical permanence is not guaranteed. No mode adjusts the time. Turn all modes off before changing the address. Passive summaries are memory-only; download diagnostics before disabling or reloading.",
+        "description": "Experimental: select at most one mode. Observe windows captures advertising passively without connecting or reading. Automatic steps/all-data readers and retained connection are active; they require watch advertising, not proof of CNCT. Observe/all-data/retained modes require an available native ESPHome source. Retained mode reads all data once and closes without scheduling another refresh. No mode changes settings or sets the clock. Turn all modes off before changing the address. Passive summaries are memory-only; download diagnostics before disabling or reloading.",
         "data": {
           "auto_read_steps": "Read steps when watch becomes available",
           "auto_read_all": "Read all watch data when watch becomes available",

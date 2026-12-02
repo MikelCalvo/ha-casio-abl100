@@ -1,0 +1,54 @@
+{
+  "named_clock_profiles.py": {
+    "baseline_sha256": "3538a141fa5a21f99977c628f8cd4c7a24a7cc0f9c14ba14e64721a6d46a0506",
+    "hunks": [
+      [
+        0,
+        1,
+        "799c37ff8d80b0a011cca3a653121dc3618090272b7314e203e9e5ad35279ea1",
+        "\"\"\"Bounded secondary family and explicit in-memory zone-intent associations.\n"
+      ],
+      [
+        26,
+        27,
+        "6eb30e57083654028ea4ee4eebdcd0f7214a019d1e7bdee017de11aeb4e8ea0a",
+        ""
+      ],
+      [
+        29,
+        63,
+        "ecdea179b3b8bf4757b1393f372af7fab97d9874e4bb705286dd2d68808b5517",
+        "    return ((snapshot.home, snapshot.primary_dst_flags) if primary else snapshot.secondary)\n"
+      ],
+      [
+        66,
+        81,
+        "b2f7c9ad7457e098c1c93599fe985867d696e362abc8bbf019e38c33b714ff63",
+        "    \"\"\"Return only exact explicit intent still bound to observed configuration.\"\"\"\n    if association is None or association[1] != signature(snapshot, primary=primary):\n        return None\n    return association[0]\n"
+      ],
+      [
+        86,
+        88,
+        "cbacaca56d8e241df571756010977f4b9a72a7e1be1ed0c8f3b374064e363ba1",
+        "        if observed_profile(session.zone_snapshot, primary=primary, association=association) is None:\n"
+      ]
+    ]
+  },
+  "select.py": {
+    "baseline_sha256": "675b17cd94ba7bbc731c0b1d838fbbf55e1e909df25f10c8895ff572524ff98e",
+    "hunks": [
+      [
+        74,
+        75,
+        "0218684770a568cf031f0035ac2a5f6d6b7cd0d7b9c19d8954fdcb6650439796",
+        ""
+      ],
+      [
+        79,
+        81,
+        "f1a1e6ab47708933711f40ed377eab68aab25d7a32b478ba42389eef5b20ba4a",
+        ""
+      ]
+    ]
+  }
+}

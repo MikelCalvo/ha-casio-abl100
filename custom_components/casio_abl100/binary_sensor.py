@@ -1,5 +1,6 @@
 """Last observed hourly-signal setting, not a ringing indication."""
 from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from . import DOMAIN, MODEL
@@ -9,6 +10,7 @@ class HourlySignalSensor(BinarySensorEntity):
     _attr_has_entity_name = True
     entity_description = BinarySensorEntityDescription(
         key='hourly_signal', translation_key='hourly_signal', icon='mdi:clock-alert',
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
 
     def __init__(self, session):
@@ -44,7 +46,7 @@ class InteractiveConnectionSensor(HourlySignalSensor):
 
     entity_description = BinarySensorEntityDescription(
         key='interactive_connected', translation_key='interactive_connected',
-        icon='mdi:bluetooth-connect',
+        icon='mdi:bluetooth-connect', entity_category=EntityCategory.DIAGNOSTIC,
     )
 
     def __init__(self, session):
@@ -75,7 +77,8 @@ class InteractiveConnectionSensor(HourlySignalSensor):
         attrs = {key: getattr(controller, key) for key in (
             'phase', 'link_state', 'operation_result', 'cleanup_result', 'close_reason')}
         fault = controller.native_fault
-        attrs.update(failure_kind='native_link_loss' if fault is not None else None,
+        attrs.update(failure_kind=('native_connect_unconfirmed' if fault.stage == 'connect_callback'
+                                   else 'native_link_loss') if fault is not None else None,
                      failure_stage=fault.stage if fault is not None else None,
                      native_status=fault.status if fault is not None else None)
         attrs['usable'] = bool(controller.usable)

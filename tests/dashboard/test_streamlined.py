@@ -1,4 +1,4 @@
-"""Streamlined primary view; existing raw information remains in a subview."""
+"""One stock daily view; diagnostics remain in Home Assistant’s device UI."""
 
 import json
 from tests.dashboard.test_generator import (
@@ -33,78 +33,36 @@ def modern_registry():
     ]
 
 
-def test_primary_view_is_small_friendly_and_diagnostics_are_separate():
+def test_primary_view_is_small_and_omits_diagnostics():
     panel = generator().build_dashboard(registry(), ENTRY)
-    assert len(panel["views"]) == 2, "Information must be outside the primary view"
-    main, details = panel["views"]
-    assert main["path"] == "watch" and details["subview"] is True
-    assert details["path"] == "information"
+    main, = panel["views"]
+    assert main["path"] == "watch"
     assert len(main["cards"]) == 1 and main["cards"][0]["type"] == "vertical-stack"
     assert len(main["cards"][0]["cards"]) <= 6
     serialized = json.dumps(main, ensure_ascii=False)
-    for raw in (
-        "wait_expires_at",
-        "group_results",
-        "native_status",
-        "Lectura única",
-        "Editor por etapas",
-        "Borradores locales",
-        "read_all",
-    ):
+    for raw in ("wait_expires_at", "group_results", "native_status", "Lectura única",
+                "Editor por etapas", "Borradores locales", "read_all", "./information"):
         assert raw not in serialized
-    assert "Conecta el reloj" in serialized
-    assert "Enviar cambios" in serialized
-    assert "Casio" in serialized
-    assert "No conecta" not in serialized
-    assert set(references(panel)) >= {
-        e["entity_id"] for e in registry() if e["config_entry_id"] == ENTRY
-    }
+    assert all(label in serialized for label in ("Conecta el reloj", "Enviar cambios", "Casio"))
+    assert set(references(panel)) < {e["entity_id"] for e in registry() if e["config_entry_id"] == ENTRY}
     assert not any("foreign" in r for r in references(panel))
-    send = next(
-        c
-        for c in walk(main)
-        if c.get("type") == "button"
-        and c.get("entity") == by_key(registry(), "apply_alarm_draft")["entity_id"]
-    )
+    send, = [c for c in walk(main) if c.get("type") == "button"
+             and c.get("entity") == by_key(registry(), "apply_alarm_draft")["entity_id"]]
     assert send["tap_action"]["confirmation"]["text"]
     assert send["tap_action"]["action"] == "toggle"
-    assert send["hold_action"]["action"] == "none"
-    assert "Observar" not in serialized
+    assert send["hold_action"] == {"action": "none"}
 
 
-def test_modern_listening_control_is_contextual_and_custom_id_is_preserved():
+def test_modern_has_only_contextual_manual_actions_and_read_only_listening_status():
     rows = modern_registry()
-    panel = generator().build_dashboard(rows, ENTRY)
-    main = panel["views"][0]
-    refs = set(references(main))
-    assert "switch.custom_watch_listening" in refs
-    assert by_key(rows, "connect_interactive")["entity_id"] not in refs
-    conditions = [c for c in walk(main) if c.get("type") == "conditional"]
-    assert any(
-        c.get("conditions")
-        == [
-            {
-                "condition": "state",
-                "entity": "switch.custom_watch_listening",
-                "state": "off",
-            }
-        ]
-        and c["card"]["name"] == "Activar escucha"
-        for c in conditions
-    )
-    assert any(
-        c.get("conditions")
-        == [
-            {
-                "condition": "state",
-                "entity": "switch.custom_watch_listening",
-                "state": "on",
-            }
-        ]
-        and c["card"]["name"] == "Parar conexión y escucha"
-        for c in conditions
-    )
-    assert "cada 30" in json.dumps(main, ensure_ascii=False)
+    main, = generator().build_dashboard(rows, ENTRY)["views"]
+    control_ids = {by_key(rows, key)["entity_id"] for key in (
+        "connect_interactive", "close_interactive", "read_interactive")}
+    conditional = {n['row']['entity'] for n in walk(main) if n.get('type') == 'conditional'}
+    assert control_ids <= conditional
+    assert 'switch.custom_watch_listening' not in set(references(main))
+    serialized = json.dumps(main, ensure_ascii=False)
+    assert "cada 30" not in serialized and 'switch.custom_watch_listening' in serialized
 
 
 def test_legacy_primary_keeps_only_safe_manual_connect_fallback():

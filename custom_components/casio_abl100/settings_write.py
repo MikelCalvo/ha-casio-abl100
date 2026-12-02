@@ -1,8 +1,8 @@
 """Pure preserved-byte settings preparation, not a native write capability.
 
 Only clone-based 11/1D/1E transformations from pinned source are represented.
-No IO, clock synchronization, cached baseline, runtime import or device support
-is implied. See docs/settings-write-boundaries.md for provenance and limits.
+No IO, clock synchronization, cached baseline or device support is implied.
+Native clients must separately gate ownership, fresh baseline and readback.
 """
 from dataclasses import dataclass
 

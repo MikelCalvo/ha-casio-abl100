@@ -1,6 +1,6 @@
 # [WIP] Casio ABL-100WE for Home Assistant
 
-**Experimental pilot, updated 2026-10-21.** Component `e9a3855` is installed with **37 entity identities**, including the persistent listening switch, saved local alarm drafts and streamlined stock dashboard. All 36 earlier identities and retained observations were preserved. Two coordinated manual connections completed fresh reads of all six implemented groups. Automatic connection and retained-link reliability are **not accepted**: observed native link losses also occurred without a second read. Source tests are not hardware validation, and a newer published candidate is not automatically the installed component.
+**Experimental integration.** This source preserves all **50 entity identities**, including the native clock settings, and groups them in place on the Home Assistant device page. Passive window diagnostics and the single-cycle retained reader are separate opt-in modes. No new physical validation of the combined source is implied.
 
 A coordinated native write changed **disabled alarm 5 from `00:00` to `00:01`, then restored `00:00`**. Native readback verified both results; the operator confirmed **`12:01`, then `12:00`** on the watch's 12-hour display. Alarm 5 stayed disabled, and native comparison preserved the other alarms and SIG. This is a confirmed time roundtrip, **not physical validation of enable/SIG toggling or general write reliability**.
 
@@ -10,22 +10,28 @@ No Casio account or cloud service is required. This is not an official Casio or 
 
 ## Daily-use workflow
 
-Use **Start listening** once. Home Assistant keeps that preference across reloads and waits for the watch's CNCT opportunity; it cannot wake a non-advertising watch. **Stop connection and listening** turns the preference off and requests cleanup of the original connection. Automatic modes remain off by default for other installations.
+The dashboard separates **Connect watch / Disconnect watch** from the saved listening preference. **Disconnect watch** closes the current native link without disabling future listening. While no link is confirmed, use the separate **Start listening / Stop listening** control to change that preference. Listening persists across reloads and waits for a watch CNCT opportunity; it cannot wake a non-advertising watch. Automatic modes remain off by default. Making retained listening the normal default is pending; this dashboard-only change does not migrate saved options.
 
-While retained and connected, the existing owner refreshes all supported groups every 30 seconds after the previous operation. Alarm edits are saved locally; they never transmit on edit, reload, reconnect or a polling tick. **Send changes** is the only explicit Apply action and requires an already connected watch, a fresh baseline, the safety journal and readback. Disconnected, busy, empty, conflict and reconciliation refusals are separate messages. See [the daily connection and draft contract](docs/streamlined-connection.es.md).
+The listening window performs one automatic read and closes its link. Use **Connect watch** for an explicit interactive session. Alarm edits are saved locally; they never transmit on edit, reload, reconnect or a polling tick. **Send changes** is the only explicit Apply action and requires an already connected watch, a fresh baseline, the safety journal and readback. Disconnected, busy, empty, conflict and reconciliation refusals are separate messages. See [the daily connection and draft contract](docs/streamlined-connection.es.md).
 
 The main dashboard is deliberately small. The separate Information view retains observations and support tools. Editing remains limited to the existing alarm/SIG writer; other settings writers are not enabled by this UI.
+
+## Offline compact time-setting candidate
+
+The compact-control checkpoint added three native selectors (48 identities at that stage): primary named-zone sync-now, guarded secondary UTC/Tokyo configuration and preserved12B format. Named labels are explicit intent associated with matching configuration, never city identity inferred from offset. Selectors use the existing retained owner and clock journal, with no automatic connect/replay. See [compact clock controls](docs/clock-controls.md) for the controls and limitations.
 
 ## Current status
 
 - **Read watch data / Leer datos del reloj** requests all implemented source-backed read groups over one HA-owned native ESPHome connection, alarm-first. Individual read buttons remain available outside an interactive reservation.
-- Manual **Connect watch → Refresh connected watch → Close watch connection** controls retain their bounded link. New opt-in `auto_connect_retained` connects on a qualifying live native RAW opportunity, reads once, then retains that original link without HA idle/absolute-session expiry (not a guarantee of physical permanence). A separate **Interactive connection** entity reports confirmed, lost or uncertain native link state, not the watch's screen. See [interactive session controls](docs/native-interactive-session.md).
+- Manual **Connect watch → Refresh connected watch → Close watch connection** controls retain their bounded link. New opt-in `auto_connect_retained` connects on a qualifying live native RAW opportunity, reads once on the original link and joins its cleanup. A separate **Interactive connection** entity reports confirmed, lost or uncertain native link state, not the watch's screen. See [interactive session controls](docs/native-interactive-session.md).
 - Thirteen additive alarm/SIG controls stage local drafts: five times, five enable flags, SIG, Apply and Discard. Only explicit **Apply alarm draft** can dispatch settings writes, after a fresh complete baseline and before new readback. An acknowledged local safety journal retains uncertain-outcome reconciliation across reload/restart independently of the saved local drafts. See [alarm draft controls and limits](docs/native-alarm-editing.md) and the [practical Spanish guide](docs/alarm-editing.es.md).
 - The physical alarm-5 change and restoration completed with clean explicit Close. Fresh post-use checks authenticated installed source, retained identities, released ownership/proxy and continuing node health. These are point-in-time observations, not everyday reliability or an ERR fix.
 - Enable/SIG writes and uncertain-write recovery have synthetic coverage only; neither was physically exercised. Other settings writers remain withheld. Current clock reads, time synchronization and watch-button events remain unimplemented.
 - The existing steps entity now exposes a dated archive of up to 366 observed dates, with the newest 30 available as attributes even when today's value is unavailable. Unknown remains `null`, current-day samples are provisional, and reload preserves original timestamps without making data fresh. It reuses the same observation Store and adds no entity or reader. See [dated step archive](docs/step-history.md).
-- Pure auto-time/zone/DST frame preparation is available only for offline callers. It is not imported by the native runtime and supplies no working HA settings controls or authority to send bytes. BASIC, timer and current-time writing remain withheld. See [write boundaries](docs/settings-write-boundaries.md) and [Spanish boundaries](docs/settings-write-boundaries.es.md).
-- Optional step-only and combined automatic readers exist in the installed source, but both are off in the pilot. Manual success does not validate unattended dispatch. Source tests with synthetic external IO, independent source review, installation, native readback and visual comparison are separate verification layers; this source increment does not approve new device actions.
+- The live **Watch automatic time adjustment** selector and **Automatic adjustment minute** number configure the connected ABL-100WE through the existing ESPHome session. They do not set the running clock, pair the watch, or enable recurring writes in Home Assistant. Each explicit change uses the first supported GET11 on a manually connected link, preserves all other bytes and closes that link after a single SET11. An ACK does not verify the value. After a confirmed teardown, reconnect manually and run **Read clock configuration only** before refreshing or trying another write. See [watch automatic time adjustment](docs/auto-time-setting.md).
+- Optional step-only and combined automatic readers exist in the installed source. The last agent-controlled trial left all three automatic options off; later operator actions are not a fresh observation of those saved options. Manual success does not validate unattended dispatch. Source tests with synthetic external IO, independent source review, installation, native readback and visual comparison are separate verification layers; this source increment does not approve new device actions.
+
+**Native device page (current source):** With all 50 entities enabled, setup or reload groups them as 18 Controls, 2 Sensors, 12 Configuration and 18 Diagnostic. This changes neither IDs nor visibility defaults. Review actions that target a whole device, area or floor: actions that expand only primary entities exclude Configuration and Diagnostic. Explicit entity IDs still work. See the [Spanish device page guide](docs/device-visibility.es.md). The regrouping adds no entities; passive capture also leaves the 50 identities unchanged.
 
 See [current and historical validation](docs/validation.md), [unified transaction details](docs/native-unified-sync.md), [zone semantics](docs/native-zones.md) and [read-only settings contracts](docs/settings-read-contract.md). A successful data operation, native cleanup and the watch's terminal screen are separate observations.
 
@@ -63,7 +69,7 @@ Names omit the device prefix, which Home Assistant adds once. Entity IDs depend 
 
 Each group has independent observation time and freshness. Before a successful read it is unavailable, not zero or off. A failed refresh retains last-good values/time and marks the affected group not fresh. A later group failure in a combined read does not erase earlier completed groups; whole-session and cleanup outcomes are separate. A valid auto-time observation with unknown enable is HA `unknown`, with `fresh`, original `last_read` and observed `adjustment_minute` (possibly null); it is never replaced by disabled or a default minute.
 
-The six semantic last-good groups are cached in a private local HA Store file per entry and transport-address binding, and restored after reload/Core restart with **original timestamps and `fresh: false`**. Only validated commits are saved, not raw bytes, names, addresses, connection/session status or automatic options. This is not encrypted storage, Recorder history or guaranteed durability across disk failure, SIGKILL or power loss before writing finishes. Changing transport address invalidates the old cache; removing the entry removes its cache. All 37 registry identities remain unchanged by cache restoration, including the 36 earlier identities. Steps keep their original record date/history: yesterday is never presented as today's steps, and alarm times do not expire at midnight.
+The six semantic last-good groups are cached in a private local HA Store file per entry and transport-address binding, and restored after reload/Core restart with **original timestamps and `fresh: false`**. Only validated commits are saved, not raw bytes, names, addresses, connection/session status or automatic options. This is not encrypted storage, Recorder history or guaranteed durability across disk failure, SIGKILL or power loss before writing finishes. Changing transport address invalidates the old cache; removing the entry removes its cache. All 50 registry identities remain unchanged by cache restoration. Steps keep their original record date/history: yesterday is never presented as today's steps, and alarm times do not expire at midnight.
 
 ## Manual combined read
 
@@ -103,7 +109,7 @@ Existing identities are retained; this daily-use increment adds one listening sw
 
 ## Optional automatic readers and passive window capture
 
-Under **Configure**, `auto_read_steps`, `auto_read_all`, `auto_connect_retained` and `observe_windows` are strict English/Spanish booleans, **all off by default**. Select at most one. `auto_read_steps` still means **steps only**, including history on a valid record. `auto_read_all` requests the same fixed six-group transaction as the combined manual button. Saving reloads only the selected entry, retaining its 37 entity identities and device (the original 36 plus one listening switch). Conflicting or malformed stored options fail closed; there is no silent migration.
+Under **Configure**, `auto_read_steps`, `auto_read_all`, `auto_connect_retained` and `observe_windows` are strict English/Spanish booleans, **all off by default**. Select at most one. `auto_read_steps` still means **steps only**, including history on a valid record. `auto_read_all` requests the same fixed six-group transaction as the combined manual button. Saving reloads only the selected entry, retaining its 50 entity identities and device. Conflicting or malformed stored options fail closed; there is no silent migration.
 
 `observe_windows` is **passive capture only**: it records qualifying live RAW advertisements without creating an admission ticket, connecting, reading or sending GATT requests. It reuses the existing native RAW binding. Download integration diagnostics **before disabling or reloading** to retain `window_observation`: bounded reception counts, coverage gaps and at most 16 recent burst summaries. Counts reset on reload; no entity, per-packet Recorder update or persistence schema is added. Summaries contain no Bluetooth address, name, payload or RSSI. **Start listening** selects retained connection mode and clears passive capture; its switch is not a capture indicator. Explicit Stop also clears capture. See [the passive-window guide](docs/passive-windows.es.md).
 
@@ -113,17 +119,17 @@ In steps mode, the entry-owned observer uses public HA Bluetooth metadata: a PAS
 
 In all or retained mode, one local RAW callback observes HA's already-owned native ESPHome API connection. The **first qualifying RAW packet delivered while bound and armed** supplies the exact address and live public/random address type; it does not wait for another packet or trust cached device type. That packet must itself carry a recognized ABL-100 name. Name-absent packets are not triggers even if HA remembers the name. There is no second scanner, client or advertisement subscription. If the proxy or its API is not ready at startup, the watch entry still loads. The existing one-second timer attaches the local observer when there is an unambiguous native source, and rebinds a changed API generation only on the selected proxy. An already identified source is never silently replaced, and an ambiguous initial selection fails closed instead of adopting whichever proxy stays online. Attaching does not connect to the watch or replay cached data; dispatch still checks the current route. Packets before setup or during source unavailability/rebinding are not guaranteed.
 
-The active automatic modes consume a qualifying burst before busy/suspended/scheduling checks: no lock queue or automatic retry within that burst, including after partial/failure. The 30-second quiet-gap and five-second admission limits use host-ingress monotonic time, not RF-origin time. Public metadata can suppress a setup/resume burst but cannot authorize an all-mode read. Passive observation keeps separate counters and never supplies read authority.
+The active automatic modes consume a qualifying burst before busy/suspended/scheduling checks. They do not queue work or repeat a failed read. The retained reader permits only the guarded first-open recovery described below. The 30-second quiet-gap and five-second admission limits use host-ingress monotonic time, not RF-origin time. Public metadata can suppress a setup/resume burst but cannot authorize an all-mode read. Passive observation keeps separate counters and never supplies read authority.
 
 This is a **timestamp heuristic, not a physical CNCT identifier**. Phone, FIND or automatic time-connection windows can also qualify. There is no evidence of exactly one request per physical gesture or useful data transfer during automatic time windows. Disable/unload removes observers and joins cooperative cleanup. Physical automatic acceptance and unattended reliability remain open.
 
-Retained mode runs one initial full read through the interactive owner, then repeats the full read 30 seconds after the previous operation completes. Manual Refresh and explicit Apply reuse that same owner. It never auto-applies drafts, retries failed reads, sends keepalives or uses another client. Native loss, explicit Close, unload and HA STOP revoke authority and join original cleanup. Finite Refresh/Apply deadlines and uncertain-write safety remain. After terminal cleanup, the next automatic opportunity needs at least 30 seconds of quiet from the terminal/latest observed RAW watermark; busy or post-terminal packets can extend it. See the [Spanish retained-session guide](docs/automatic-retained-session.es.md).
+The retained observer runs one full read through the interactive owner and closes it without scheduling a refresh. It never sends END or SET, auto-applies drafts, retries failed reads, sends keepalives or uses another client. Manual Refresh and explicit Apply retain their existing interactive behavior. Native loss, explicit Close, unload and HA STOP revoke authority and join original cleanup. Finite Refresh/Apply deadlines and uncertain-write safety remain. After terminal cleanup, the next automatic opportunity needs at least 30 seconds of quiet from the terminal/latest observed RAW watermark; busy or post-terminal packets can extend it. The separately guarded first-open GATT 133 recovery still requires another live same-burst RAW packet after proven cleanup; it does not repeat a read. See the [Spanish retained-session guide](docs/automatic-retained-session.es.md).
 
 With all four options off, there is **no integration-owned observation coverage**; use an explicit manual button as above. With one active reader selected, a fresh qualifying opportunity may request that mode without the HA button. Selecting only `observe_windows` records opportunities without requesting anything from the watch. Source tests with synthetic external IO do not establish physical capture or automatic acceptance. Do not attribute the historical manual combined read or alarm-5 writes to automatic dispatch, or enable an active automatic mode merely because those manual operations worked.
 
 ## Stock dashboard
 
-Generate a Spanish or English Lovelace dashboard from an offline entity-registry export and an explicitly selected config entry. It preserves customized entity IDs, excludes other watches and uses only standard cards. Generation neither connects to HA nor installs or activates anything. See [Spanish instructions](docs/dashboard.es.md) or [English instructions](docs/dashboard.md). Treat the export and generated IDs as private. The main view contains connection, activity and local alarm editing; diagnostics move to an Information subview. The Recorder graph is not the dated watch archive. Legacy-registry browser rendering has been inspected in desktop and 390px viewports; that is not physical watch acceptance.
+Generate a Spanish or English Lovelace dashboard from an offline entity-registry export and an explicitly selected config entry. It preserves customized entity IDs, excludes other watches and uses only standard cards. Generation neither connects to Home Assistant nor installs or activates anything. See [Spanish instructions](docs/dashboard.es.md) or [English instructions](docs/dashboard.md). Treat the export and generated IDs as private. The [daily panel guide](docs/public-dashboard.md) describes the single Watch view: steps, time controls, alarms and the hourly beep. Listening and diagnostics are in the [native device page](docs/device-visibility.es.md). The Recorder graph is not the dated watch archive.
 
 ## Native Bluetooth-address reconfiguration
 
@@ -152,20 +158,28 @@ From the repository root, with `PYTHON` pointing to that environment:
 # Offline protocol and HA-boundary tests; synthetic external IO.
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD" \
   "$PYTHON" -B -m pytest -p pytest_asyncio.plugin -p no:cacheprovider \
-  -q tests/protocol tests/ha tests/dashboard --ignore-glob='tests/ha/*runtime*.py' \
-  --ignore-glob='tests/dashboard/*runtime.py'
+  -o asyncio_mode=auto -q tests/protocol tests/ha \
+  --ignore-glob='tests/ha/*runtime*.py' --ignore=tests/ha/test_spec_diagnostic_boundary.py
 
 # Real HA registries, services, translations and lifecycle; synthetic native IO.
+# For the published-chooser test, set CASIO_FRONTEND_SOURCE and TYPESCRIPT_PATH
+# as described in docs/dashboard.md.
 env -u PYTEST_DISABLE_PLUGIN_AUTOLOAD -u PYTHONOPTIMIZE \
   PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD" \
   "$PYTHON" -B -m pytest -p no:cacheprovider -o asyncio_mode=auto \
-  -q tests/ha/*runtime*.py
+  -q tests/ha/*runtime*.py tests/ha/test_spec_diagnostic_boundary.py
 
-# Full real-HA dashboard/template composition, separate from offline stubs.
+# Pure dashboard tests, including the frontend gate when its inputs are set.
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD" \
+  "$PYTHON" -B -m pytest -p no:cacheprovider -q tests/dashboard \
+  --ignore-glob='tests/dashboard/*runtime*.py'
+
+# Real-HA registry-to-dashboard and template composition.
 env -u PYTEST_DISABLE_PLUGIN_AUTOLOAD -u PYTHONOPTIMIZE \
   PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD" \
   "$PYTHON" -B -m pytest -p no:cacheprovider -o asyncio_mode=auto \
-  -q tests/dashboard/*runtime.py
+  -q tests/dashboard/test_dashboard_runtime.py \
+  tests/dashboard/test_friendly_templates_runtime.py
 ```
 
 Public fixtures are constructed synthetic data, not captured watch records. Fixture counts are not physical results. Local tests/reviews, installed source, physical receipt, visual comparison and reliability are separate verification layers.

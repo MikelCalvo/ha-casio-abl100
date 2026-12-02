@@ -1,5 +1,6 @@
 """Finite acceptance closures: real HA/native methods, synthetic external IO.
 
+
 These characterize the pinned implementation; only the retained future regression
 is causal RED for the narrow transport correction.
 """
@@ -30,6 +31,13 @@ from tests.ha.test_native_step_runtime import (
 )
 from tests.protocol.test_daily_history import history_record
 
+
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
 
 class LoopOwner:
     """Forward real HA ownership; inject only the observer scheduler."""
@@ -286,7 +294,7 @@ async def two_steps(steps):
         entities = [e for e in registry.entities.values() if e.config_entry_id == watch_b.entry_id]
         button_b = next(e.entity_id for e in entities if e.unique_id.endswith('_read_steps'))
         sensor_b = next(e.entity_id for e in entities if e.domain == 'sensor' and e.unique_id.endswith('_steps_today'))
-        assert len(entities) == 11 + 4 + 4 + 4 + 13 + 1 and len({e.device_id for e in entities}) == 1
+        assert len(entities) == 11 + 4 + 4 + 4 + 13 + 1 + len(CLOCK_KEYS) and len({e.device_id for e in entities}) == 1
         from tests.ha.test_zone_entities import assert_zone_addition
         assert_zone_addition(steps.hass, watch_b)
         assert {e.device_id for e in entities}.isdisjoint({e.device_id for e in registry.entities.values() if e.config_entry_id == steps.watch.entry_id})

@@ -1,4 +1,11 @@
 """Real HA automatic unified consumer, single compiled RAW ingress per burst."""
+LEGACY_CLOCK_KEYS = {'primary_time_draft', 'primary_time_zone_draft', 'secondary_standard_offset_draft',
+              'sync_primary_time', 'apply_primary_time_draft', 'apply_secondary_offset_draft',
+              'discard_clock_draft', 'read_clock_configuration'}
+COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_setting'}
+AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
+CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
+
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -49,7 +56,7 @@ async def test_first_raw_packet_completes_all_groups_no_reemission(producer, add
     # Cached BLEDevice type deliberately disagrees. Only the live RAW can authorize type.
     p.device.details['address_type'] = 1 - address_type
     reader = await select_mode(p)
-    assert keys(p) == ids and len(ids) == 37
+    assert keys(p) == ids and len(ids) == 37 + len(CLOCK_KEYS)
     scanner = p.scanner.async_on_raw_advertisements
     raw = next(cb for cb, types in p.wire.handlers
                if cb != scanner)

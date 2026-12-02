@@ -53,6 +53,14 @@ _REQUIRED = {
     ),
 }
 _OPTIONAL = {"watch_connection": "switch"}
+_CLOCK = {"primary_time_draft": "datetime", "primary_time_zone_draft": "select",
+          "secondary_standard_offset_draft": "number", **dict.fromkeys((
+          "sync_primary_time", "apply_primary_time_draft", "apply_secondary_offset_draft",
+          "discard_clock_draft", "read_clock_configuration"), "button")}
+_TIME_SETTINGS = dict.fromkeys(
+    ("primary_time_zone", "secondary_time_zone", "time_format_setting"), "select"
+)
+_AUTO_TIME = {"auto_time_setting": "select", "auto_time_adjustment_minute": "number"}
 _ENTITY_ID = re.compile(
     r"(?!.*__)[a-z0-9_]+\.[a-z0-9](?:[a-z0-9_]*[a-z0-9])?", re.ASCII
 )
@@ -99,7 +107,10 @@ def _resolve(registry, entry_id):
         unique_id = row.get("unique_id")
         if type(unique_id) is not str or not unique_id:
             raise ValueError(ERROR_MESSAGES[3])
-        for key, domain in (_REQUIRED | _OPTIONAL).items():
+        for key, domain in sorted(
+            (_REQUIRED | _OPTIONAL | _CLOCK | _TIME_SETTINGS | _AUTO_TIME).items(),
+            key=lambda item: -len(item[0]),
+        ):
             suffix = "_" + key
             if not unique_id.endswith(suffix):
                 continue
@@ -128,344 +139,48 @@ def _resolve(registry, entry_id):
             break
     if not set(_REQUIRED) <= set(mapping):
         raise ValueError(ERROR_MESSAGES[4])
+    for optional_group in (_CLOCK, _TIME_SETTINGS, _AUTO_TIME):
+        present = set(mapping) & set(optional_group)
+        if present and present != set(optional_group):
+            raise ValueError(ERROR_MESSAGES[4])
     if len(identities) != 1:
         raise ValueError(ERROR_MESSAGES[6])
     return mapping
 
 
-def _build_information(registry, entry_id, language="es"):
-    """Return a deterministic stock dashboard mapping; never mutate the input.
+def _automatic_adjustment_status(entities, text):
+    """One qualified status line; no protocol terminology or instructions at rest."""
+    observed = entities["automatic_time_adjustment"]
+    guard_keys = _reconciliation_keys(entities)
+    blocked = " or ".join(f"state_attr('{entities[k]}', 'needs_reconciliation') is true"
+                          for k in guard_keys)
+    return "\n".join([
+        f"{{% set enabled = states('{observed}') %}}",
+        f"{{% set minute = state_attr('{observed}', 'adjustment_minute') %}}",
+        "{% if not (" + blocked + ") and (enabled in ['enabled', 'disabled'] or "
+        "(enabled != 'unavailable' and minute is integer and 0 <= minute <= 59)) %}",
+        text("\nPuesta en hora: {{ {'enabled': 'Activada', 'disabled': 'Desactivada'}.get(enabled, 'Desconocida') }}",
+             "\nTime sync: {{ {'enabled': 'On', 'disabled': 'Off'}.get(enabled, 'Unknown') }}")
+        + "{% if enabled != 'unavailable' and minute is integer and 0 <= minute <= 59 %} ({{ ':%02d' | format(minute) }}){% endif %}"
+        + f"{{% if state_attr('{observed}', 'fresh') is not true %}}"
+        + text(" · sin confirmar", " · unconfirmed") + "{% endif %}",
+        "{% endif %}",
+    ])
 
-    All 36 current integration entities must be present and enabled. Identity is
-    derived consistently from their unique IDs, not from a mutable BLE address.
-    Only selected entity IDs are copied into the returned mapping.
-    """
+
+def _reconciliation_keys(entities):
+    return [k for k in ("auto_time_setting", "read_clock_configuration") if k in entities]
+
+
+def build_dashboard(registry, entry_id, language="es"):
+    """Build the single stock daily view. The native device retains diagnostics."""
     if type(entry_id) is not str or not entry_id.strip():
         raise ValueError(ERROR_MESSAGES[1])
     if type(language) is not str or language not in ("es", "en"):
         raise ValueError(ERROR_MESSAGES[2])
     entities = _resolve(registry, entry_id)
-
-    def text(es, en):
-        return es if language == "es" else en
-
-    def state(key, name):
-        return {"entity": entities[key], "name": name}
-
-    def attributes(key, names):
-        # Names are actual public producer keys, not template evaluations.
-        return [
-            {
-                "type": "attribute",
-                "entity": entities[key],
-                "attribute": name,
-                "name": name,
-            }
-            for name in names
-        ]
-
-    def card(title, rows):
-        return {
-            "type": "entities",
-            "title": title,
-            "show_header_toggle": False,
-            "entities": rows,
-        }
-
-    def markdown(content):
-        return {"type": "markdown", "content": content}
-
-    def button(key, name):
-        # Stock toggle dispatches button.press only on a user's tap. No render
-        # actions, service templates or generic write service are configured.
-        return {
-            "type": "button",
-            "entity": entities[key],
-            "name": name,
-            "tap_action": {"action": "toggle"},
-            "hold_action": {"action": "none"},
-            "double_tap_action": {"action": "none"},
-        }
-
-    cards = [
-        markdown(
-            text(
-                "## Información del reloj\n"
-                "Aquí están las observaciones recibidas y las herramientas de diagnóstico. "
-                "Abrir esta vista no ejecuta ninguna acción. Los valores restaurados conservan su fecha original "
-                "y no equivalen a una lectura nueva. La vista Reloj reúne los controles de uso diario.",
-                "## Watch information\n"
-                "Received observations and diagnostic tools live here. Opening this view does not execute "
-                "an action. Restored values retain their original timestamps and are not new readings. "
-                "The Watch view contains the everyday controls.",
-            )
-        ),
-        card(
-            text("Conexión y sesión acotada", "Connection and bounded session"),
-            [
-                state(
-                    "interactive_connected",
-                    text("Conexión interactiva", "Interactive connection"),
-                )
-            ]
-            + attributes(
-                "interactive_connected",
-                (
-                    "phase",
-                    "link_state",
-                    "usable",
-                    "wait_expires_at",
-                    "idle_expires_at",
-                    "session_expires_at",
-                    "operation_result",
-                    "group_results",
-                    "cleanup_result",
-                    "close_reason",
-                    "failure_kind",
-                    "failure_stage",
-                    "native_status",
-                ),
-            ),
-        ),
-        button("connect_interactive", text("Conectar reloj", "Connect watch")),
-        button(
-            "read_interactive", text("Actualizar conexión", "Refresh connected watch")
-        ),
-        button("close_interactive", text("Cerrar conexión", "Close watch connection")),
-        markdown(
-            text(
-                "### Lectura única, separada de la sesión\nLeer todo abre una operación de lectura única; "
-                "no es Actualizar ni una suscripción. No está disponible mientras una sesión reserva la conexión.",
-                "### One-shot read, separate from the session\nRead All starts a one-shot read; "
-                "it is not Refresh or a subscription. It is unavailable while a session reserves the connection.",
-            )
-        ),
-        button("read_all", text("Leer todo — una vez", "Read All — one shot")),
-        card(
-            text("Resultado de lectura única", "One-shot read result"),
-            attributes(
-                "read_all",
-                (
-                    "phase",
-                    "wait_expires_at",
-                    "result",
-                    "group_results",
-                    "cleanup_result",
-                ),
-            ),
-        ),
-    ]
-    observed = [
-        state(
-            "last_alarm_read",
-            text("Última lectura correcta: alarmas", "Last successful alarm read"),
-        )
-    ]
-    drafts = []
-    for slot in range(1, 6):
-        key = f"alarm_{slot}"
-        observed += [
-            state(key, text(f"Alarma {slot} observada", f"Observed alarm {slot}"))
-        ]
-        observed += attributes(key, ("enabled", "fresh"))
-        for suffix, es, en in (
-            ("time_draft", "Hora (borrador)", "Time (draft)"),
-            ("enabled_draft", "Activación (borrador)", "Enabled (draft)"),
-        ):
-            draft_key = f"{key}_{suffix}"
-            drafts += [state(draft_key, f"{slot}: {text(es, en)}")]
-            drafts += attributes(
-                draft_key,
-                ("pending", "observed_value", "observed_at", "observed_fresh"),
-            )
-    observed += [
-        state(
-            "hourly_signal", text("Señal horaria observada", "Observed hourly signal")
-        )
-    ]
-    observed += attributes("hourly_signal", ("fresh",))
-    drafts += [
-        state(
-            "hourly_signal_draft",
-            text("Señal horaria (borrador)", "Hourly signal (draft)"),
-        )
-    ]
-    drafts += attributes(
-        "hourly_signal_draft",
-        ("pending", "observed_value", "observed_at", "observed_fresh"),
-    )
-    cards += [
-        card(
-            text("Alarmas observadas — solo lectura", "Observed alarms — read only"),
-            observed,
-        ),
-        markdown(
-            text(
-                "### Editor por etapas\nCambiar un borrador NO toca el reloj. Aplicar envía cambios explícitos "
-                "y verifica por lectura. Descartar solo borra el borrador, no deshace escrituras. "
-                "La barrera duradera ante escritura incierta puede exigir una lectura de reconciliación: "
-                "revise needs_reconciliation, write_submitted y apply_result antes de reintentar. "
-                "La activación de alarmas y SIG sigue sin verificación física.",
-                "### Staged editor\nChanging a draft does NOT touch the watch. Apply explicitly submits changes "
-                "and verifies by reading. Discard only clears the draft; it does not undo writes. "
-                "The durable uncertain-write barrier may require a reconciliation read: check "
-                "needs_reconciliation, write_submitted and apply_result before retrying. "
-                "Alarm enabling and SIG remain physically unverified.",
-            )
-        ),
-        card(
-            text(
-                "Borradores locales — no son observaciones",
-                "Local drafts — not observations",
-            ),
-            drafts,
-        ),
-        button("apply_alarm_draft", text("Aplicar borrador", "Apply draft")),
-        button("discard_alarm_draft", text("Descartar borrador", "Discard draft")),
-        card(
-            text(
-                "Estado del borrador y reconciliación",
-                "Draft and reconciliation status",
-            ),
-            attributes(
-                "apply_alarm_draft",
-                (
-                    "draft_pending",
-                    "draft_revision",
-                    "apply_revision",
-                    "apply_phase",
-                    "apply_result",
-                    "write_submitted",
-                    "needs_reconciliation",
-                    "verified_at",
-                    "cleanup_result",
-                ),
-            ),
-        ),
-        card(
-            text("Pasos — última observación", "Steps — last observation"),
-            [
-                state("steps_today", text("Pasos de hoy", "Steps today")),
-                state(
-                    "last_sync",
-                    text(
-                        "Última lectura correcta: pasos", "Last successful steps read"
-                    ),
-                ),
-            ]
-            + attributes("steps_today", ("record_date", "fresh")),
-        ),
-        markdown(
-            text(
-                "El gráfico muestra observaciones de Recorder de HA, NO el historial diario importado del reloj "
-                "ni muestras retroactivas. Requiere Recorder con esta entidad incluida. Sin datos no se inventan fechas ni ceros.",
-                "This graph shows HA Recorder observations, NOT imported watch daily history or backfilled samples. "
-                "Recorder must include this entity. Missing data is not replaced by invented dates or zeroes.",
-            )
-        ),
-        {
-            "type": "history-graph",
-            "title": text("Pasos registrados por HA", "Steps recorded by HA"),
-            "hours_to_show": 24,
-            "entities": [entities["steps_today"]],
-        },
-    ]
-    zones = [
-        state(
-            "last_time_zone_read",
-            text("Última lectura correcta: zonas", "Last successful time-zone read"),
-        )
-    ]
-    for key, es, en in (
-        (
-            "home_standard_utc_offset",
-            "Desfase UTC estándar principal",
-            "Home standard UTC offset",
-        ),
-        (
-            "secondary_standard_utc_offset",
-            "Desfase UTC estándar secundario",
-            "Secondary standard UTC offset",
-        ),
-    ):
-        zones += [state(key, text(es, en))] + attributes(
-            key, ("configured_dst_increment_minutes", "dst_rule_code", "fresh")
-        )
-        if key == "home_standard_utc_offset":
-            zones += attributes(key, ("primary_dst_on", "primary_dst_auto"))
-    settings = []
-    for key, es, en, extra in (
-        (
-            "time_format",
-            "Formato horario observado",
-            "Observed time format",
-            ("button_tone_enabled", "light_duration_mode"),
-        ),
-        (
-            "automatic_time_adjustment",
-            "Ajuste automático configurado",
-            "Configured automatic adjustment",
-            ("adjustment_minute",),
-        ),
-        (
-            "timer_encoded_duration",
-            "Duración codificada del temporizador",
-            "Encoded timer duration",
-            ("encoded_hours", "encoded_minutes", "encoded_seconds"),
-        ),
-    ):
-        settings += [state(key, text(es, en))] + attributes(
-            key, ("last_read", "fresh", *extra)
-        )
-    cards += [
-        markdown(
-            text(
-                "### Configuración observada, solo lectura\nDesfases estándar y DST configurado no son el desfase efectivo actual. "
-                "La duración codificada NO es una cuenta atrás en marcha. No hay relojes en vivo ni sincronización de hora "
-                "ni servicio genérico de escritura en este panel. fresh es evidencia del productor, no una garantía de vigencia por edad.",
-                "### Observed configuration, read only\nStandard offsets and configured DST are not the current effective offset. "
-                "Encoded duration is NOT a running countdown. This dashboard provides no live clocks, time synchronization "
-                "or generic write service. fresh is producer evidence, not an age-based freshness guarantee.",
-            )
-        ),
-        card(text("Zonas horarias observadas", "Observed time zones"), zones),
-        card(
-            text("Ajustes y temporizador observados", "Observed settings and timer"),
-            settings,
-        ),
-    ]
-    for key, es, en in (
-        ("read_steps", "Leer pasos — una vez", "Read steps — one shot"),
-        ("read_alarms", "Leer alarmas — una vez", "Read alarms — one shot"),
-        ("read_time_zones", "Leer zonas — una vez", "Read time zones — one shot"),
-    ):
-        cards += [
-            button(key, text(es, en)),
-            card(text(es, en), attributes(key, ("phase", "wait_expires_at"))),
-        ]
-    return {
-        "title": "Casio ABL-100WE",
-        "views": [
-            {
-                "title": text("Reloj", "Watch"),
-                "path": "watch",
-                "type": "masonry",
-                "cards": cards,
-            }
-        ],
-    }
-
-
-def build_dashboard(registry, entry_id, language="es"):
-    """Build a daily-use view plus an explicitly separate information subview.
-
-    Legacy exports with the original 36 entities remain supported. The optional
-    listening switch is used only when it exists in the selected registry.
-    Rendering templates observe state only; every action requires a user tap.
-    """
-    detailed = _build_information(registry, entry_id, language)
-    entities = _resolve(registry, entry_id)
     modern = "watch_connection" in entities
+    has_auto_time = "auto_time_setting" in entities
 
     def text(es, en):
         return es if language == "es" else en
@@ -475,8 +190,8 @@ def build_dashboard(registry, entry_id, language="es"):
         if confirm:
             action["confirmation"] = {
                 "text": text(
-                    "¿Enviar estos cambios de alarmas al reloj conectado?",
-                    "Send these alarm changes to the connected watch?",
+                    "¿Enviar las alarmas y el pitido horario al reloj?",
+                    "Send the alarms and hourly beep to the watch?",
                 )
             }
         result = {
@@ -524,8 +239,8 @@ def build_dashboard(registry, entry_id, language="es"):
                     + entities["watch_connection"]
                     + "', 'off') %}",
                     text(
-                        "**Escucha parada** · Actívala para recibir la próxima conexión.",
-                        "**Listening stopped** · Enable it to receive the next connection.",
+                        "**Conexión automática no activada**",
+                        "**Automatic connection not enabled**",
                     ),
                     "{% elif is_state('" + entities["watch_connection"] + "', 'on') %}",
                     text(
@@ -538,14 +253,16 @@ def build_dashboard(registry, entry_id, language="es"):
             ),
             "{% else %}",
             text(
-                "**Sin conexión** · Conecta el reloj desde CNCT.",
-                "**Disconnected** · Connect your watch using CNCT.",
+                "**Configuración automática no disponible**"
+                if modern else "**Sin conexión** · Conecta el reloj desde CNCT.",
+                "**Automatic configuration unavailable**"
+                if modern else "**Disconnected** · Connect your watch using CNCT.",
             ),
             "{% endif %}",
             "{% if state_attr('" + apply + "', 'needs_reconciliation') %}",
             text(
-                "\n⚠️ Hay un envío sin confirmar. Lee el reloj antes de volver a enviar.",
-                "\n⚠️ A previous send is unconfirmed. Read the watch before sending again.",
+                "\nHay un envío sin confirmar. Actualiza los datos antes de volver a enviar.",
+                "\nA previous send is unconfirmed. Refresh the data before sending again.",
             ),
             "{% elif state_attr('" + apply + "', 'draft_conflicted') %}",
             text(
@@ -572,53 +289,33 @@ def build_dashboard(registry, entry_id, language="es"):
                 "\n✓ Last send checked against the watch.",
             ),
             "{% endif %}",
+            *([_automatic_adjustment_status(entities, text)] if has_auto_time else []),
         ]
     )
-    if modern:
-        control = entities["watch_connection"]
+    connection_actions = None
+    if not modern and not has_auto_time:
+        # The legacy panel retains its standalone Connect/Close buttons.
+        connect = conditional(
+            link,
+            ["off", "unknown"],
+            button("connect_interactive", text("Conectar reloj", "Connect watch")),
+        )
+        connect["conditions"].append(
+            {
+                "condition": "state",
+                "entity": entities["connect_interactive"],
+                "state_not": "unavailable",
+            }
+        )
         connection_actions = {
             "type": "vertical-stack",
             "cards": [
-                conditional(
-                    control,
-                    "off",
-                    button(
-                        "watch_connection",
-                        text("Activar escucha", "Start listening"),
-                        icon="mdi:bluetooth-connect",
-                    ),
-                ),
-                conditional(
-                    control,
-                    "on",
-                    button(
-                        "watch_connection",
-                        text(
-                            "Parar conexión y escucha", "Stop connection and listening"
-                        ),
-                        icon="mdi:stop-circle-outline",
-                    ),
-                ),
-            ],
-        }
-    else:
-        connection_actions = {
-            "type": "vertical-stack",
-            "cards": [
-                {
-                    "type": "conditional",
-                    "conditions": [
-                        {"condition": "state", "entity": link, "state_not": "on"}
-                    ],
-                    "card": button(
-                        "connect_interactive", text("Conectar reloj", "Connect watch")
-                    ),
-                },
+                connect,
                 conditional(
                     link,
                     "on",
                     button(
-                        "close_interactive", text("Cerrar conexión", "Close connection")
+                        "close_interactive", text("Desconectar reloj", "Disconnect watch")
                     ),
                 ),
             ],
@@ -658,7 +355,7 @@ def build_dashboard(registry, entry_id, language="es"):
     alarm_rows.append(
         {
             "entity": entities["hourly_signal_draft"],
-            "name": text("Señal horaria", "Hourly signal"),
+            "name": text("Pitido a cada hora en punto", "Beep on the hour"),
             "icon": "mdi:clock-outline",
         }
     )
@@ -682,19 +379,108 @@ def build_dashboard(registry, entry_id, language="es"):
             ),
         ],
     }
-    note = text(
-        "Edita tus alarmas aunque estés sin conexión. **Enviar cambios** es el único paso que modifica el reloj.",
-        "Edit your alarms even while disconnected. **Send changes** is the only step that modifies the watch.",
-    )
-    if modern:
-        note += text(
-            " Los datos se actualizan cada 30 segundos mientras haya conexión.",
-            " Data refreshes every 30 seconds while connected.",
-        )
-    note += "\n\n" + text(
-        "[Información del reloj](./information)", "[Watch information](./information)"
-    )
-    main = {
+    clock_cards = []
+    if "primary_time_zone" in entities:
+        setting_buttons = []
+        for key, es, en, warning_es, warning_en in (
+            (
+                "primary_time_zone", "Hora principal", "Primary time",
+                "Al elegir una zona, se envía ese ajuste y se sincroniza la hora actual de Home Assistant "
+                "en el reloj conectado. Abrir el selector no envía cambios. ¿Continuar?",
+                "Choosing a zone sends that setting and synchronizes the current Home Assistant time "
+                "on the connected watch. Opening the chooser sends nothing. Continue?",
+            ),
+            (
+                "secondary_time_zone", "Hora secundaria", "Secondary time",
+                "Al elegir una zona, se envía ese ajuste de zona secundaria al reloj conectado; "
+                "no se cambia la hora principal. Abrir el selector no envía cambios. ¿Continuar?",
+                "Choosing a zone sends that secondary-zone setting to the connected watch; "
+                "it does not change primary time. Opening the chooser sends nothing. Continue?",
+            ),
+            (
+                "time_format_setting", "Formato 12/24 h", "12/24h format",
+                "Al elegir 12h o 24h, se envía ese ajuste de formato al reloj conectado. "
+                "Abrir el selector no envía cambios. ¿Continuar?",
+                "Choosing 12h or 24h sends that format setting to the connected watch. "
+                "Opening the chooser sends nothing. Continue?",
+            ),
+        ):
+            setting = button(key, text(es, en))
+            setting["show_state"] = True
+            setting["tap_action"] = {
+                "action": "more-info",
+                "confirmation": {"text": text(warning_es, warning_en)},
+            }
+            setting_buttons.append(setting)
+        clock_cards = [{"type": "horizontal-stack", "cards": setting_buttons}]
+    def action_row(key, label, action_name, *, icon, action="toggle", confirmation=None):
+        row = button(key, label, icon=icon)
+        del row["show_icon"], row["show_name"]
+        row["action_name"] = action_name
+        tap: dict = {"action": action}
+        if confirmation:
+            tap["confirmation"] = {"text": confirmation}
+        row["tap_action"] = tap
+        return row
+
+    def state_condition(entity, **state):
+        return {"condition": "state", "entity": entity, **state}
+
+    def conditional_row(row, *conditions):
+        return {"type": "conditional", "conditions": list(conditions), "row": row}
+
+    def available(key):
+        return state_condition(entities[key], state_not="unavailable")
+
+    compact_rows = []
+    connected = state_condition(link, state="on")
+    usable = state_condition(link, attribute="usable", state="true")
+    pending = {"condition": "or", "conditions": [
+        state_condition(entities[key], attribute="needs_reconciliation", state="true")
+        for key in _reconciliation_keys(entities)
+    ]}
+    can_edit = {"condition": "not", "conditions": [pending]}
+    if modern or has_auto_time:
+        compact_rows.extend([
+            conditional_row(action_row("connect_interactive", text("Conectar reloj", "Connect watch"),
+                                       text("Conectar", "Connect"), icon="mdi:bluetooth-connect"),
+                            state_condition(link, state=["off", "unknown"]), available("connect_interactive")),
+            conditional_row(action_row("close_interactive", text("Cerrar conexión", "Close connection"),
+                                       text("Cerrar", "Close"), icon="mdi:bluetooth-off"),
+                            available("close_interactive")),
+        ])
+    if "read_clock_configuration" in entities:
+        compact_rows.append(conditional_row(action_row(
+            "read_clock_configuration", text("Verificar puesta en hora", "Verify time sync"),
+            text("Verificar", "Verify"), icon="mdi:clock-check-outline", confirmation=text(
+                "Si el cierre anterior no se confirmó, cancela y pulsa brevemente un botón del reloj que no sea B, "
+                "espera al cierre y vuelve a conectar. Verifica antes de actualizar los datos. No reenvíes el ajuste.",
+                "If the last close was not confirmed, cancel and briefly press a watch button other than B, wait for the connection to close, "
+                "then reconnect. Verify before refreshing the data. Do not resend the setting.",
+            )), pending, connected, usable, available("read_clock_configuration")))
+    compact_rows.append(conditional_row(action_row(
+        "read_interactive", text("Actualizar datos del reloj", "Refresh watch data"),
+        text("Actualizar", "Refresh"), icon="mdi:sync", confirmation=text(
+            "Si quieres cambiar la puesta en hora automática o su minuto, hazlo antes de actualizar los datos.",
+            "If you want to change automatic time sync or its minute, do that before refreshing the data.",
+        ) if has_auto_time else None), connected, usable, available("read_interactive"),
+        *([can_edit] if "read_clock_configuration" in entities else [])))
+    if has_auto_time:
+        flow = text("Después de conectar, cambia el valor antes de actualizar los datos.",
+                    "After connecting, change the value before refreshing the data.")
+        for key, label, icon, context in (
+            ("auto_time_setting", text("Puesta en hora automática", "Automatic time sync"),
+             "mdi:clock-sync-outline", text("Activa o desactiva la puesta en hora automática del reloj.",
+                                            "Turn the watch’s own automatic time sync on or off.")),
+            ("auto_time_adjustment_minute", text("Minuto de sincronización", "Minute of the sync"),
+             "mdi:clock-outline", text("Elige el minuto dentro de la hora, de 0 a 59. Por ejemplo, 30 es :30.",
+                                       "Choose the minute past the hour, from 0 to 59. For example, 30 means :30.")),
+        ):
+            compact_rows.append(conditional_row(action_row(
+                key, label, text("Editar", "Edit"), icon=icon, action="more-info",
+                confirmation=f"{context} {flow}",
+            ), can_edit))
+    panel = {
         "title": text("Reloj", "Watch"),
         "path": "watch",
         "type": "masonry",
@@ -703,21 +489,17 @@ def build_dashboard(registry, entry_id, language="es"):
                 "type": "vertical-stack",
                 "cards": [
                     {"type": "markdown", "content": heading},
-                    connection_actions,
+                    *([connection_actions] if connection_actions else []),
+                    *clock_cards,
                     steps,
+                    {"type": "entities", "show_header_toggle": False, "entities": compact_rows},
                     alarms,
                     actions,
-                    {"type": "markdown", "content": note},
                 ],
             }
         ],
     }
-    information = detailed["views"][0]
-    information.update(
-        title=text("Información", "Information"), path="information", subview=True
-    )
-    # Keep the original detailed consumers available without flooding daily use.
-    return {"title": detailed["title"], "views": [main, information]}
+    return {"title": "Casio ABL-100WE", "views": [panel]}
 
 
 class _Parser(argparse.ArgumentParser):

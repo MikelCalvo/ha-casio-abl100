@@ -1,5 +1,6 @@
 """Read-only watch sensor entities."""
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription, SensorDeviceClass
+from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_time_change
@@ -86,6 +87,7 @@ class AlarmSensor(WatchSensor):
     def __init__(self, session, slot):
         self.entity_description = SensorEntityDescription(
             key=f'alarm_{slot}', translation_key=f'alarm_{slot}', icon='mdi:alarm',
+            entity_category=EntityCategory.DIAGNOSTIC,
         )
         self.slot = slot
         super().__init__(session)
@@ -113,6 +115,7 @@ class LastAlarmReadSensor(WatchSensor):
     entity_description = SensorEntityDescription(
         key='last_alarm_read', translation_key='last_alarm_read',
         device_class=SensorDeviceClass.TIMESTAMP, icon='mdi:clock-check-outline',
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
 
     @property
@@ -132,7 +135,7 @@ class ZoneOffsetSensor(WatchSensor):
         key = 'secondary_standard_utc_offset' if secondary else 'home_standard_utc_offset'
         self.entity_description = SensorEntityDescription(
             key=key, translation_key=key, native_unit_of_measurement='min',
-            icon='mdi:map-clock-outline',
+            icon='mdi:map-clock-outline', entity_category=EntityCategory.DIAGNOSTIC,
         )
         super().__init__(session)
 
@@ -169,6 +172,7 @@ class LastTimeZoneReadSensor(WatchSensor):
     entity_description = SensorEntityDescription(
         key='last_time_zone_read', translation_key='last_time_zone_read',
         device_class=SensorDeviceClass.TIMESTAMP, icon='mdi:clock-check-outline',
+        entity_category=EntityCategory.DIAGNOSTIC,
     )
 
     @property
@@ -182,6 +186,7 @@ class LastTimeZoneReadSensor(WatchSensor):
 
 class SettingsSensor(WatchSensor):
     """Independent last-good configuration, restored stale from private storage."""
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     snapshot_key = None
 
     @property

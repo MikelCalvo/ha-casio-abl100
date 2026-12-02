@@ -141,121 +141,21 @@ def test_public_api_produces_deterministic_selected_only_stock_cards():
     )
     assert rows == before
     assert dashboard["title"] == "Casio ABL-100WE"
-    assert len(dashboard["views"]) == 2
-    assert dashboard["views"][1]["subview"] is True
-    # Original detailed consumer contract remains on the Information subview.
-    cards = dashboard["views"][1]["cards"]
-    assert {c["type"] for c in cards} == {
-        "markdown",
-        "entities",
-        "button",
-        "history-graph",
-    }
-    expected = {r["entity_id"] for r in rows if r["config_entry_id"] == ENTRY}
-    assert set(references(dashboard)) == expected
+    main, = dashboard['views']
+    cards = main['cards'][0]['cards']
+    assert {c['type'] for c in cards} == {'markdown', 'entities', 'vertical-stack', 'horizontal-stack'}
+    roles = {'steps_today', 'last_sync', 'interactive_connected', 'connect_interactive',
+             'close_interactive', 'read_interactive', 'apply_alarm_draft', 'discard_alarm_draft', 'hourly_signal_draft'}
+    roles |= {f'alarm_{i}_{field}_draft' for i in range(1, 6) for field in ('time', 'enabled')}
+    assert set(references(dashboard)) == {by_key(rows, k)['entity_id'] for k in roles}
     rendered = json.dumps(dashboard, ensure_ascii=False)
-    assert all(
-        private not in rendered
-        for private in (IDENTITY, ENTRY, "foreign", "unique_id", "config_entry_id")
-    )
-    assert "Recorder" in rendered and "NO" in rendered
-    assert "automatic" in rendered.lower() or "automátic" in rendered.lower()
-    assert "needs_reconciliation" in rendered
-    assert not any(
-        key in rendered
-        for key in (
-            "call-service",
-            "perform-action",
-            "custom:",
-            "javascript:",
-            "button.press",
-        )
-    )
+    assert all(x not in rendered for x in (IDENTITY, ENTRY, 'foreign', 'unique_id', 'config_entry_id',
+                                            'call-service', 'perform-action', 'custom:', 'javascript:', 'button.press'))
+    assert 'needs_reconciliation' in rendered
     for card in cards:
-        if card["type"] == "button":
-            assert card["tap_action"] == {"action": "toggle"}
-            assert card["hold_action"] == {"action": "none"}
-            assert card["double_tap_action"] == {"action": "none"}
-        if card["type"] == "entities":
-            assert card["show_header_toggle"] is False
-    assert any(
-        card["type"] == "history-graph"
-        and card["entities"] == [by_key(rows, "steps_today")["entity_id"]]
-        for card in cards
-    )
-    observed = next(
-        c
-        for c in cards
-        if c["type"] == "entities"
-        and by_key(rows, "alarm_1")["entity_id"] in set(references(c))
-    )
-    drafts = next(
-        c
-        for c in cards
-        if c["type"] == "entities"
-        and by_key(rows, "alarm_1_time_draft")["entity_id"] in set(references(c))
-    )
-    assert observed is not drafts
-    assert {by_key(rows, f"alarm_{i}")["entity_id"] for i in range(1, 6)} <= set(
-        references(observed)
-    )
-    assert {
-        by_key(rows, f"alarm_{i}_time_draft")["entity_id"] for i in range(1, 6)
-    } <= set(references(drafts))
-
-
-def test_attributes_match_public_producer_contract():
-    rows = registry()
-    attrs = attribute_rows(generator().build_dashboard(rows, ENTRY))
-
-    def keys(key):
-        return {
-            r["attribute"]
-            for r in attrs
-            if r["entity"] == by_key(rows, key)["entity_id"]
-        }
-
-    assert keys("interactive_connected") == {
-        "phase",
-        "link_state",
-        "usable",
-        "wait_expires_at",
-        "idle_expires_at",
-        "session_expires_at",
-        "operation_result",
-        "group_results",
-        "cleanup_result",
-        "close_reason",
-        "failure_kind",
-        "failure_stage",
-        "native_status",
-    }
-    assert keys("apply_alarm_draft") == {
-        "draft_pending",
-        "draft_revision",
-        "apply_revision",
-        "apply_phase",
-        "apply_result",
-        "write_submitted",
-        "needs_reconciliation",
-        "verified_at",
-        "cleanup_result",
-    }
-    for i in range(1, 6):
-        assert keys(f"alarm_{i}") == {"enabled", "fresh"}
-        assert {"pending", "observed_value", "observed_at", "observed_fresh"} <= keys(
-            f"alarm_{i}_time_draft"
-        )
-    assert keys("steps_today") == {"fresh", "record_date"}
-    for key in ("time_format", "automatic_time_adjustment", "timer_encoded_duration"):
-        assert {"fresh", "last_read"} <= keys(key)
-    assert {
-        "phase",
-        "wait_expires_at",
-        "result",
-        "group_results",
-        "cleanup_result",
-    } == keys("read_all")
+        if card['type'] == 'entities':
+            assert card['show_header_toggle'] is False
+    assert not attribute_rows(dashboard), 'Raw diagnostic tables stay off the daily panel'
 
 
 @pytest.mark.parametrize("form", ["list", "storage", "websocket"])
@@ -516,8 +416,11 @@ def test_cli_alias_refusal_invalid_arguments_duplicate_json_and_stdout_repeatabi
     )
 
 
-def test_generated_example_is_actual_deterministic_output():
+def test_current_legacy_example_regenerates_with_documented_presentation_delta():
     source = ROOT / "examples/dashboard-registry.synthetic.json"
-    example = ROOT / "examples/dashboard.synthetic.es.yaml"
     result = cli(source, "--entry-id", ENTRY)
-    assert result.returncode == 0 and result.stdout == example.read_text()
+    assert result.returncode == 0 and not result.stderr
+    assert result.stdout == cli(source, "--entry-id", ENTRY).stdout
+    panel = json.loads(result.stdout)
+    assert result.stdout == (ROOT / 'examples/dashboard.synthetic.es.yaml').read_text()
+    assert [v['path'] for v in panel['views']] == ['watch']

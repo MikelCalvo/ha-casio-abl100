@@ -1,0 +1,122 @@
+{
+  "binary_sensor.py": {
+    "baseline_sha256": "c709694a46e666a7a94815da222e1f96b88e837de0220c4e8418668231ecf5b9",
+    "candidate_sha256": "7322de7e4512bd5fd7af72af59a74c9270d9168a618be78723f929e524bbe0e7",
+    "hunks": [
+      [
+        2,
+        3,
+        "1ba3035c27d92f0dbca5d6ed585b9849f928eac653358585bbed55e61c227a32",
+        ""
+      ],
+      [
+        12,
+        13,
+        "2d3e0203aac82db3f45cd64c686082838deb316709122af25f4e5c3136ba9e76",
+        ""
+      ],
+      [
+        48,
+        49,
+        "f85e60f27274c4b0bf24b4fc4049b14b9f1a3f501051b5de5dc12849fe681001",
+        "        icon='mdi:bluetooth-connect',\n"
+      ]
+    ]
+  },
+  "button.py": {
+    "baseline_sha256": "266daaf1241613263885a241cb3c0c1e8e296997bf0fbae28f205cca851e425e",
+    "candidate_sha256": "f8cdcbb1f2591fcaaf598519179d44374e5f244ee2291d9f63e5587197c2b7e8",
+    "hunks": [
+      [
+        5,
+        6,
+        "1ba3035c27d92f0dbca5d6ed585b9849f928eac653358585bbed55e61c227a32",
+        ""
+      ],
+      [
+        54,
+        58,
+        "a082e558944fa41b7655df91638b64bec4829e0f12bda6a7ac951bb0f1cf0f96",
+        "    entity_description = ButtonEntityDescription(key='read_steps', translation_key='read_steps', icon='mdi:sync')\n"
+      ],
+      [
+        88,
+        89,
+        "2d3e0203aac82db3f45cd64c686082838deb316709122af25f4e5c3136ba9e76",
+        ""
+      ],
+      [
+        122,
+        123,
+        "2d3e0203aac82db3f45cd64c686082838deb316709122af25f4e5c3136ba9e76",
+        ""
+      ],
+      [
+        250,
+        252,
+        "1439101ba3f6f271904afa11ab25402351539709b3d544b8c790dd5aa8750d60",
+        ""
+      ]
+    ]
+  },
+  "clock_editing.py": {
+    "baseline_sha256": "a3e6a2de28ec7ee18ae4fd41dc8b9fe983cedc68b463ada4371209e07a9be0e9",
+    "candidate_sha256": "1a62624ed318aa8ff8aca68519590bd02aed2ebfaacd524e6f7f119fe1d0d676",
+    "hunks": [
+      [
+        3,
+        6,
+        "f2f9070b707ddbdebe225c77ac1d236f2a37a72b1edd856f476174c5ba5b555d",
+        ""
+      ],
+      [
+        79,
+        81,
+        "5f9163bc461ab6f2dd7158d5b486b97290a0eb1ae248d4e21d56a61998e10b8f",
+        ""
+      ]
+    ]
+  },
+  "sensor.py": {
+    "baseline_sha256": "d900fd060971e0bc17a3c2759a7c680d498c9733d1e70a9cab644ff19a316793",
+    "candidate_sha256": "36eee7cc653ebf78092a802427437fa905965158aeaf0c5744c4af47d485d6da",
+    "hunks": [
+      [
+        2,
+        3,
+        "1ba3035c27d92f0dbca5d6ed585b9849f928eac653358585bbed55e61c227a32",
+        ""
+      ],
+      [
+        89,
+        90,
+        "444a67d73eaa6729a65281c62eef798e2cac0113c37b983d2c44d8fb54cdd97e",
+        ""
+      ],
+      [
+        117,
+        118,
+        "2d3e0203aac82db3f45cd64c686082838deb316709122af25f4e5c3136ba9e76",
+        ""
+      ],
+      [
+        137,
+        138,
+        "b888ac9b1fc6ef07e35f2f09bd58b97dd99c90274d45e810ac8eaaf26a05c369",
+        "            icon='mdi:map-clock-outline',\n"
+      ],
+      [
+        174,
+        175,
+        "2d3e0203aac82db3f45cd64c686082838deb316709122af25f4e5c3136ba9e76",
+        ""
+      ],
+      [
+        188,
+        189,
+        "ea3d9a0fe0ca82fd80debab1a872091eff3447ae8dbda93ba51db110c04b2287",
+        ""
+      ]
+    ]
+  }
+}
