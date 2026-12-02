@@ -4,6 +4,8 @@
 
 A custom integration for reading steps from the **Casio ABL-100WE** and managing its alarms and time settings in Home Assistant. It talks to the watch over Bluetooth through an ESPHome proxy. Everything runs locally, with no phone app or Casio account required.
 
+[![Casio dashboard in dark mode showing watch status, steps, and alarms](docs/images/dashboard.png)](docs/images/dashboard.png)
+
 ## What you can do
 
 - **Activity:** see today's steps, up to seven previous days stored by the watch, and when they were last read.
@@ -25,13 +27,7 @@ Add it as a **custom repository**, download it, and restart Home Assistant. Then
 
 The [installation and first-read guide](docs/install.md#english) also covers manual installation.
 
-## Example dashboard
-
-The [optional Lovelace dashboard](docs/dashboard.md) puts your activity, connection controls, and watch settings in one view using built-in Home Assistant cards.
-
-[![Casio dashboard in dark mode: watch status and activity on the left, alarms on the right](docs/images/dashboard.png)](docs/images/dashboard.png)
-
-*Home Assistant screenshot in Spanish, with the original cards arranged in two columns.*
+Want the same view? Set up the [optional Lovelace dashboard](docs/dashboard.md) using built-in Home Assistant cards.
 
 ## Contributing
 

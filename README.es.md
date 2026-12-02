@@ -4,6 +4,8 @@
 
 Integración personalizada para consultar los pasos del **Casio ABL-100WE** y gestionar sus alarmas y ajustes de hora desde Home Assistant. Se comunica con el reloj por Bluetooth, a través de un proxy ESPHome. Todo funciona en local, sin la app del móvil ni una cuenta Casio.
 
+[![Panel Casio en modo oscuro con el estado del reloj, los pasos y las alarmas](docs/images/dashboard.png)](docs/images/dashboard.png)
+
 ## Qué puedes hacer
 
 - **Actividad:** consulta los pasos de hoy, hasta siete días anteriores guardados por el reloj y cuándo se hizo la última lectura.
@@ -25,13 +27,7 @@ Añádela como **repositorio personalizado**, descárgala y reinicia Home Assist
 
 La [guía de instalación y primera lectura](docs/install.md#español) incluye también la instalación manual.
 
-## Panel de ejemplo
-
-El [panel Lovelace opcional](docs/dashboard.es.md) reúne la actividad, la conexión y los ajustes del reloj en una vista con tarjetas nativas de Home Assistant.
-
-[![Panel Casio en modo oscuro: estado y actividad a la izquierda, alarmas a la derecha](docs/images/dashboard.png)](docs/images/dashboard.png)
-
-*Captura del panel en Home Assistant, con las tarjetas reordenadas en dos columnas.*
+Si quieres la vista de la captura, configura el [panel Lovelace opcional](docs/dashboard.es.md) con tarjetas nativas de Home Assistant.
 
 ## Contribuir
 
