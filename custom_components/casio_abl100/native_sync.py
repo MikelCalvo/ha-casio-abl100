@@ -33,7 +33,7 @@ _DIAGNOSTIC_STAGES = frozenset(('admission', 'selection', 'wait', 'connect',
                               'services', 'metadata', 'cleanup', *GROUPS))
 
 
-def _report_failure(error, stage, api=None):
+def _report_failure(error, stage, api=None, *, admission=None, partial=False):
     """Best-effort finite projection; never format an exception or native text."""
     try:
         status, cleanup = 'unknown', 'not_attempted'
@@ -53,6 +53,9 @@ def _report_failure(error, stage, api=None):
         kind = ('cancelled' if isinstance(error, asyncio.CancelledError) else
                 'timeout' if isinstance(error, (TimeoutError, TimeoutAPIError)) else
                 'invalid_data' if isinstance(error, (ValueError, ReadError)) else 'error')
+        if type(admission) is _RawSyncAdmission:
+            result = 'partial' if partial and stage != 'cleanup' else 'failed'
+            admission.failure = (result, stage, None if status == 'unknown' else status)
         _LOGGER.warning('Unified read failed: stage=%s kind=%s native_status=%s cleanup=%s',
                         stage, kind, status, cleanup)
     except BaseException:
@@ -118,6 +121,8 @@ class _RawSyncAdmission:
         self.proxy, self.callbacks = proxy, disconnect_callbacks
         self.target, self.address_type, self.seen = target, address_type, seen
         self.consumed = False
+        # Diagnostic only, never read by admission checks.
+        self.failure: tuple[str, str, int | None] | None = None
 
     def guard(self, session):
         now = monotonic_time_coarse()
@@ -299,7 +304,8 @@ async def read_all(session, *, admission=None):
                 raise RuntimeError('Unified generation lost during cleanup')
             session.sync_result = 'success'
     except BaseException as error:
-        _report_failure(error, diagnostic_stage, reader.api if reader is not None else None)
+        _report_failure(error, diagnostic_stage, reader.api if reader is not None else None,
+                        admission=admission, partial=active and 'success' in session.sync_group_results.values())
         if active:
             cancelled = session.closed or task.cancelling()
             session.sync_result = 'cancelled' if cancelled else (

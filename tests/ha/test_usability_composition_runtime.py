@@ -9,6 +9,7 @@ CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
 
 import asyncio
 import importlib.util
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -21,6 +22,7 @@ from aioesphomeapi.api_pb2 import (
 from bluetooth_data_tools import monotonic_time_coarse
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.template import Template
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.casio_abl100 import DOMAIN
@@ -60,6 +62,8 @@ def refs(value):
     elif isinstance(value, list):
         for child in value:
             yield from refs(child)
+    elif isinstance(value, str):
+        yield from re.findall(r"(?:states|state_attr|is_state)\('([a-z0-9_]+\.[a-z0-9_]+)'", value)
 
 
 @pytest.fixture
@@ -167,7 +171,18 @@ async def test_retained_read_archive_dashboard_release_and_reload_compose(
         panel = dashboard_api().build_dashboard(
             rows, p.watch.entry_id, language=language
         )
-        assert set(refs(panel)) == {e.entity_id for e in selected}
+        used = set(refs(panel))
+        link_id = next(e.entity_id for e in selected if e.unique_id.endswith('_interactive_connected'))
+        listening_switch = next(e.entity_id for e in selected if e.unique_id.endswith('_watch_connection'))
+        assert used < {e.entity_id for e in selected}
+        assert link_id in used and steps in used and listening_switch not in used
+        heading = panel['views'][0]['cards'][0]['cards'][0]['content']
+        await p.hass.async_block_till_done()
+        rendered = Template(heading, p.hass).async_render()
+        if language == 'es':
+            assert 'Escuchando al reloj' in rendered and 'Último intento automático: Completado' in rendered
+        else:
+            assert 'Listening for your watch' in rendered and 'Last automatic attempt: Completed' in rendered
         foreign = {
             e.entity_id
             for e in registry.entities.values()

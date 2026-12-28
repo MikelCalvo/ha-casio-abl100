@@ -51,24 +51,31 @@ async def test_auto_time_status_tracks_readback_staleness_and_unknown(hass, lang
 
 @pytest.mark.parametrize("language", ["es", "en"])
 @pytest.mark.parametrize("link", ["on", "off", "unknown", "unavailable"])
-@pytest.mark.parametrize("preference", ["on", "off", "unknown", "unavailable"])
-async def test_automatic_status_is_passive_and_honest(hass, language, link, preference):
+@pytest.mark.parametrize("status", ["listening", "disabled", "proxy_unavailable", None])
+async def test_automatic_status_is_passive_and_honest(hass, language, link, status):
     rows = modern_registry()
     heading = generator().build_dashboard(rows, ENTRY, language)["views"][0]["cards"][0]["cards"][0]["content"]
-    hass.states.async_set(by_key(rows, "interactive_connected")["entity_id"], link, {"phase": "idle"})
-    hass.states.async_set("switch.custom_watch_listening", preference)
+    # HA omits attributes of unavailable entities. The switch is not authority.
+    attrs = {"phase": "idle", "automatic_mode": "retained", "automatic_status": status}
+    hass.states.async_set(by_key(rows, "interactive_connected")["entity_id"], link,
+                          {} if link == "unavailable" else attrs)
+    hass.states.async_set("switch.custom_watch_listening", "on")
+    if link == "unavailable":
+        status = None
     rendered = str(Template(heading, hass).async_render())
     if link == "on":
         expected = "**Conectado**" if language == "es" else "**Connected**"
-    elif preference == "on":
+    elif status == "listening":
         expected = "CNCT"
-    elif preference == "off":
-        expected = "Conexión automática no activada" if language == "es" else "Automatic connection not enabled"
+    elif status == "disabled":
+        expected = "Conexión automática desactivada" if language == "es" else "Automatic connection disabled"
+    elif status == "proxy_unavailable":
+        expected = "Proxy Bluetooth no disponible" if language == "es" else "Bluetooth proxy unavailable"
     else:
         expected = "Configuración automática no disponible" if language == "es" else "Automatic configuration unavailable"
     assert expected in rendered
     assert not any(word in rendered for word in ("Actívala", "Enable it", "Conectar reloj", "Connect watch", "Activar escucha", "Start listening"))
-    if link != "on" and preference != "on":
+    if link != "on" and status != "listening":
         assert "CNCT" not in rendered
 
 
@@ -78,14 +85,12 @@ async def test_friendly_heading_renders_read_only_states_and_uncertainty(hass):
     heading = panel["views"][0]["cards"][0]["cards"][0]["content"]
     connection = by_key(rows, "interactive_connected")["entity_id"]
     send = by_key(rows, "apply_alarm_draft")["entity_id"]
-    control = "switch.custom_watch_listening"
     template = Template(heading, hass)
-    hass.states.async_set(connection, "unknown", {"phase": "idle"})
-    hass.states.async_set(control, "off")
+    hass.states.async_set(connection, "unknown", {"phase": "idle", "automatic_status": "disabled"})
     hass.states.async_set(send, "unknown", {"draft_pending": False})
-    assert "Conexión automática no activada" in template.async_render()
-    hass.states.async_set(control, "on")
-    assert "Esperando al reloj" in template.async_render()
+    assert "Conexión automática desactivada" in template.async_render()
+    hass.states.async_set(connection, "unknown", {"phase": "idle", "automatic_status": "listening"})
+    assert "Escuchando al reloj" in template.async_render()
     hass.states.async_set(connection, "on", {"phase": "reading"})
     assert "Leyendo el reloj" in template.async_render()
     hass.states.async_set(connection, "on", {"phase": "connected"})
@@ -100,4 +105,28 @@ async def test_friendly_heading_renders_read_only_states_and_uncertainty(hass):
         send, "unknown", {"draft_pending": True, "needs_reconciliation": True}
     )
     assert "envío sin confirmar" in template.async_render()
-    assert not any("{{" in str(template.async_render()) for _ in [0])
+    assert "{{" not in str(template.async_render())
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+async def test_old_switch_does_not_prove_listening_and_connected_text_keeps_last_result(hass, language):
+    rows = modern_registry()
+    heading = markdown_with(generator().build_dashboard(rows, ENTRY, language)["views"][0], "# Casio")
+    link = by_key(rows, "interactive_connected")["entity_id"]
+    template = Template(heading, hass)
+    hass.states.async_set("switch.custom_watch_listening", "on")
+    hass.states.async_set(link, "off", {"phase": "idle"})
+    rendered = template.async_render()
+    assert "CNCT" not in rendered
+    assert ("Configuración automática no disponible" if language == "es" else
+            "Automatic configuration unavailable") in rendered
+    hass.states.async_set(link, "on", {
+        "phase": "reading", "automatic_mode": "retained", "automatic_status": "listening",
+        "last_automatic_attempt": {"at": "2026-10-18T12:15:00+00:00", "result": "failed",
+                                   "stage": "connect", "native_status": 133},
+    })
+    rendered = template.async_render()
+    assert ("Leyendo el reloj" if language == "es" else "Reading your watch") in rendered
+    assert ("Último intento automático: Fallido" if language == "es" else
+            "Last automatic attempt: Failed") in rendered
+    assert "133" not in rendered

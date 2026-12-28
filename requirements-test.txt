@@ -1,0 +1,24 @@
+# Keep these aligned with the Home Assistant test plugin and component manifests.
+homeassistant==2026.10.4
+pytest-homeassistant-custom-component==0.13.375
+pytest==9.0.3
+pytest-asyncio==1.4.0
+
+# Home Assistant component requirements used by the synthetic Bluetooth suite.
+aioesphomeapi==46.6.0
+esphome-dashboard-api==1.4.0
+bleak-esphome==4.0.0
+bleak==3.0.2
+bleak-retry-connector==4.7.1
+bluetooth-adapters==2.4.0
+bluetooth-auto-recovery==1.6.4
+bluetooth-data-tools==1.29.24
+dbus-fast==5.0.22
+habluetooth==7.1.2
+zeroconf==0.151.5
+aiodhcpwatcher==1.2.7
+aiodiscover==3.3.2
+cached-ipaddress==1.1.2
+aiousbwatcher==1.1.2
+serialx==1.11.0
+async-upnp-client==0.48.2

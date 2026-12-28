@@ -1,5 +1,6 @@
 """Optional HA-native step requests for observed advertisement windows."""
 import asyncio
+from collections import deque
 from datetime import datetime, timedelta, timezone
 import logging
 import math
@@ -21,6 +22,7 @@ MAX_AGE = 5.0
 _NAMES = ('ABL-100', 'ABL-100WE', 'CASIO ABL-100', 'CASIO ABL-100WE')
 _WINDOW_COUNT_MAX = 2**31 - 1
 _WINDOW_HISTORY_MAX = 16
+_ATTEMPT_HISTORY_MAX = 8
 
 
 def _finite_time(value):
@@ -68,6 +70,61 @@ class AutoStepReader:
         self._window_burst_count = 0
         self._window_raw_count = 0
         self._window_gap_count = 0
+        self._published_status = None
+        self._attempts = deque(maxlen=_ATTEMPT_HISTORY_MAX)
+
+    @property
+    def observation_status(self):
+        """Report the observer binding, never watch presence or free link capacity."""
+        if self.session.closed or not self._ready or self._suspended or self._stopped or self._faulted:
+            return 'observer_unavailable'
+        if self.mode == 'steps':
+            return 'listening' if self._cancel_callback is not None else 'observer_unavailable'
+        if self._cancel_callback is None or not self._raw_valid():
+            return 'proxy_unavailable'
+        return 'passive' if self.mode == 'observe' else 'listening'
+
+    def _publish_status(self):
+        status = self.observation_status
+        if status != self._published_status:
+            self._published_status = status
+            self._publish_observation()
+
+    def _publish_observation(self):
+        if publish := getattr(self.session, '_schedule_alarm_delivery', None):
+            publish()
+
+    @property
+    def latest_attempt(self):
+        return dict(self._attempts[-1]) if self._attempts else None
+
+    def attempt_history(self):
+        return [dict(attempt) for attempt in self._attempts]
+
+    def _record_attempt(self, result, stage=None, status=None):
+        self._attempts.append(dict(at=datetime.now(timezone.utc).isoformat(), result=result,
+                                   stage=stage, native_status=status))
+        self._publish_observation()
+
+    def _read_failure(self, admission):
+        if self.mode == 'all' and admission is not None and admission.failure is not None:
+            return admission.failure
+        if self.mode == 'retained':
+            controller = self.session.interactive_session
+            if controller is not None and controller.admission is admission:
+                fault = controller.native_fault
+                status = fault.status if fault is not None else None
+                if controller.close_reason == 'completed' and controller.cleanup_result != 'success':
+                    return 'failed', 'cleanup', status
+                if fault is not None:
+                    stage = 'connect' if fault.stage == 'connect_callback' else 'link'
+                else:
+                    stage = next((group for group, result in controller.group_results.items()
+                                  if result == 'failed'),
+                                 'connect' if controller.close_reason == 'connect_failed' else 'read')
+                result = 'partial' if 'success' in controller.group_results.values() else 'failed'
+                return result, stage, status
+        return 'failed', 'read' if self.mode == 'steps' else 'admission', None
 
     def _has_pending_retry(self):
         return self._pending_retry is not None and not self._pending_retry.consumed
@@ -213,6 +270,7 @@ class AutoStepReader:
         self._armed_retry_visible = False
         self._faulted = True
         self._end_window_coverage()
+        self._publish_status()
         if publish:
             self.session._schedule_alarm_delivery()
 
@@ -280,6 +338,8 @@ class AutoStepReader:
                     cancel()
                 raise ConfigEntryError('Unable to observe native automatic source') from None
             raise
+        finally:
+            self._publish_status()
 
     def _detach_raw(self):
         self.revoke_retained_retry()
@@ -340,6 +400,7 @@ class AutoStepReader:
             def disconnected():
                 if self._raw_binding is binding:
                     self._detach_raw()
+                    self._publish_status()
             callbacks.add(disconnected)
             self._cancel_disconnect = lambda: callbacks.discard(disconnected)
             self._raw_started = True
@@ -362,6 +423,12 @@ class AutoStepReader:
 
     @callback
     def _maintain_raw(self, _now):
+        try:
+            self._refresh_raw_binding()
+        finally:
+            self._publish_status()
+
+    def _refresh_raw_binding(self):
         if self._stopped or self._faulted:
             return
         if self._raw_valid():
@@ -404,6 +471,7 @@ class AutoStepReader:
                 self._detach_raw()
             else:
                 self.revoke_retained_retry()
+            self._publish_status()
             return
         if self.mode == 'observe' and self._suspended:
             return
@@ -506,6 +574,7 @@ class AutoStepReader:
         return self.session.closed or self.session.lock.locked() or bool(self.session.tasks)
 
     async def _read(self, seen, *, admission=None, retry=None):
+        attempted = False
         try:
             now = self._now()
             if (now is None or self._faulted or self._stopped or self._suspended
@@ -522,6 +591,7 @@ class AutoStepReader:
                 if not self._raw_valid():
                     return
                 admission.guard(self.session)
+                attempted = True
                 if self.mode == 'retained':
                     self._retained_admission = admission
                     binding, epoch = self._raw_binding, self._retained_retry_epoch
@@ -531,6 +601,10 @@ class AutoStepReader:
                             admission=admission, retain_until_disconnect=True)
                         connected = True
                         await self.session.read_interactive()
+                        controller = self.session.interactive_session
+                        if controller is not None and controller.admission is admission and controller.manual_handoff:
+                            # No automatic read ran: a manual action took the link.
+                            return
                     except BaseException:
                         # A matching ticket identifies the original root, but
                         # only an unclaimed handoff still belongs to this observer.
@@ -545,14 +619,23 @@ class AutoStepReader:
                 else:
                     await self.session.read_all(admission=admission)
             else:
+                attempted = True
                 await self.session.read()
         except asyncio.CancelledError:
             task = asyncio.current_task()
             if task is not None and task.cancelling():
+                if attempted:
+                    self._record_attempt('cancelled')
                 raise
+            if attempted:
+                self._record_attempt(*self._read_failure(admission))
             _LOGGER.warning('Automatic step read failed')
         except Exception:
+            if attempted:
+                self._record_attempt(*self._read_failure(admission))
             _LOGGER.warning('Automatic step read failed')
+        else:
+            self._record_attempt('success')
         finally:
             if self._pending_admission is admission:
                 self._pending_admission = None
@@ -567,6 +650,7 @@ class AutoStepReader:
     @callback
     def suspend(self):
         self._suspended = True
+        self._publish_status()
         self.revoke_retained_retry()
         self._end_window_coverage()
         if self._pending_admission is not None:
@@ -585,6 +669,7 @@ class AutoStepReader:
                 self._begin_window_coverage()
             else:
                 self._detach_raw()
+        self._publish_status()
 
     async def stop(self):
         """Remove observers; wait for cooperative cleanup even if this caller cancels.
@@ -593,6 +678,7 @@ class AutoStepReader:
         does not impose a timeout or forcibly abandon the owned reader.
         """
         self._stopped = True
+        self._publish_status()
         if self.mode in ('all', 'retained', 'observe'):
             self._detach_raw()
         for attribute in ('_cancel_callback', '_cancel_timer', '_cancel_disconnect'):

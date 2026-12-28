@@ -12,17 +12,20 @@ Fork the repository and create a branch from `main`. Keep the change focused, ru
 
 ## Tests
 
-Use an isolated Python 3.14 environment. The reference setup is Home Assistant `2026.10.4`, `pytest-homeassistant-custom-component==0.13.375`, pytest `9.0.3` and aioesphomeapi `46.6.0`. Install the dependencies in the virtual environment, not on a running Home Assistant host:
+Use an isolated Python 3.14 environment. Install the pinned test dependencies,
+then run the same checks as GitHub Actions:
 
 ```sh
 python3.14 -m venv .venv
 . .venv/bin/activate
-python -m pip install 'homeassistant==2026.10.4' \
-  'pytest-homeassistant-custom-component==0.13.375' 'pytest==9.0.3' \
-  'aioesphomeapi==46.6.0' 'pytest-asyncio==1.4.0'
+python -m pip install -r requirements-test.txt
+bash tools/check.sh
 ```
 
-Some Home Assistant integrations install their own pinned dependencies when first loaded. Let this happen only in the isolated test environment. Run from the repository root. Keep the stub and real Home Assistant suites in separate Python processes, with assertions enabled:
+This runs the offline protocol and dashboard checks, plus real Home Assistant
+startup, proxy recovery, automatic reads, and settings-write safety with
+simulated Bluetooth. For other runtime or frontend changes, use the relevant
+command below. Keep the stub and real HA suites in separate Python processes.
 
 ```sh
 # Protocol and HA boundary stubs, with synthetic inputs.

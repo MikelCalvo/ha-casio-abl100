@@ -102,6 +102,15 @@ Si la instalación los tiene, los tres accesos abren los controles de zona horar
 
 **Puesta en hora automática** activa o desactiva el ajuste horario del Casio. **Minuto de sincronización** es el minuto dentro de la hora (0–59), no una tarea de Home Assistant que se ejecute cada hora. Conecta manualmente y edita antes de **Actualizar datos del reloj**. El estado muestra lo que se leyó del reloj, no lo que se intentó escribir. Si queda pendiente, los editores dan paso a **Verificar puesta en hora** al conectar manualmente. Consulta la [guía de recuperación](auto-time-setting.md#en-español) antes de repetir un cambio.
 
+El encabezado distingue la escucha activa, la captura pasiva, la falta de proxy
+y la conexión automática desactivada. **Escuchando** significa que hay un
+observador activo, no que el reloj esté cerca o conectado. El último intento
+automático muestra su hora y resultado; una lectura manual o un anuncio pasivo
+no lo sustituyen. Los diagnósticos de la integración incluyen hasta ocho
+intentos terminados de la sesión actual, también los fallidos. La lista se
+reinicia al recargar la integración o reiniciar Home Assistant. Si ya tienes un
+panel, vuelve a generar su YAML y actualízalo manualmente.
+
 La ficha nativa conserva **Escuchar reloj**, las lecturas puntuales y los detalles técnicos. La escucha recoge datos en Home Assistant; no pone el reloj en hora. En la integración de un solo ciclo, cada conexión automática admitida lee una vez y se cierra. La [guía del panel](public-dashboard.md#español) resume los controles.
 
 ## Verificación y límites

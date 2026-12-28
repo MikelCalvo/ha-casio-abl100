@@ -62,7 +62,8 @@ def test_modern_has_only_contextual_manual_actions_and_read_only_listening_statu
     assert control_ids <= conditional
     assert 'switch.custom_watch_listening' not in set(references(main))
     serialized = json.dumps(main, ensure_ascii=False)
-    assert "cada 30" not in serialized and 'switch.custom_watch_listening' in serialized
+    assert "cada 30" not in serialized and 'switch.custom_watch_listening' not in serialized
+    assert 'automatic_status' in serialized
 
 
 def test_legacy_primary_keeps_only_safe_manual_connect_fallback():

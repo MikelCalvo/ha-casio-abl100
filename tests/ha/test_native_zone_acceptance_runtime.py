@@ -612,7 +612,8 @@ async def test_unload_before_observer_delivery_and_populated_diagnostics_whiteli
     assert not seen
     diagnostics = await async_get_config_entry_diagnostics(real, zone.watch)
     assert set(diagnostics) == {'model', 'has_successful_read', 'last_sync', 'record_date', 'fresh',
-                               'interactive_failure', 'window_observation'}
+                               'interactive_failure', 'window_observation', 'automatic_attempts'}
+    assert diagnostics['automatic_attempts'] == []
     assert diagnostics['window_observation'] is None
     assert diagnostics['interactive_failure'] == dict(
         state='no_controller', source=None, exception_class=None, exception_code=None,

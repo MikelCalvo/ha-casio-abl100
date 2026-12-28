@@ -9,7 +9,7 @@ from custom_components.casio_abl100.diagnostics import async_get_config_entry_di
 from tests.ha.test_native_alarm_runtime import native, TARGET, spin_until  # noqa: F401
 from tests.ha.test_unified_sync_runtime import unified, drive, assert_clean, GROUPS, QUERIES  # noqa: F401
 from tests.ha.test_native_interactive_ui_runtime import connect_ui, press, status, pristine
-from tests.ha.test_first_native_fault_runtime import cleanup_count, queries, FAULT_KEYS, OLD_KEYS
+from tests.ha.test_first_native_fault_runtime import AUTOMATIC_IDLE, cleanup_count, queries, FAULT_KEYS, OLD_KEYS
 
 
 def initial_replies(w, codes, *, positive=False):
@@ -26,7 +26,8 @@ def initial_replies(w, codes, *, positive=False):
 
 async def diagnostic(p, code):
     attrs = status(p)['attributes']
-    assert set(attrs) == OLD_KEYS | FAULT_KEYS | {'friendly_name', 'icon'}
+    assert set(attrs) == OLD_KEYS | FAULT_KEYS | AUTOMATIC_IDLE.keys() | {'friendly_name', 'icon'}
+    assert {key: attrs[key] for key in AUTOMATIC_IDLE} == AUTOMATIC_IDLE
     assert {key: attrs[key] for key in FAULT_KEYS} == dict(
         failure_kind='native_connect_unconfirmed', failure_stage='connect_callback', native_status=code)
     result = (await async_get_config_entry_diagnostics(p.hass, p.watch))['interactive_failure']

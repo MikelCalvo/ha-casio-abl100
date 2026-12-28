@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntryState
 from tests.dashboard.test_compact_frontend import GATE, PINS
 from tests.dashboard.test_generator import generator, ROOT
 from tests.ha.test_compact_time_runtime import AUTO_TIME_KEYS, compact, native
+from tests.ha.test_first_native_fault_runtime import AUTOMATIC_IDLE
 from tests.ha.test_native_interactive_ui_runtime import connect_ui, entities
 
 
@@ -26,6 +27,8 @@ async def test_old45_initial_published_contract_is_unchanged(compact):
                  'attributes': dict(p.hass.states.get(entry.entity_id).attributes)}
            for key, entry in mapping.items() if key not in set(EXPECTED) | AUTO_TIME_KEYS}
     assert len(old) == 45 and len(mapping) == 48 + len(AUTO_TIME_KEYS)
+    attrs = old['interactive_connected']['attributes']
+    assert {key: attrs.pop(key) for key in AUTOMATIC_IDLE} == AUTOMATIC_IDLE
     digest = hashlib.sha256(json.dumps(old, sort_keys=True, default=str).encode()).hexdigest()
     assert digest == '2300be1a6ac6b142d2f5167463250b69317c76d4507b81f8f8619f42f00f9e4b'
     assert not p.wire.calls

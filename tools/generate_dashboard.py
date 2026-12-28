@@ -148,6 +148,45 @@ def _resolve(registry, entry_id):
     return mapping
 
 
+def _automatic_connection_status(link, text):
+    """Use live observation, not the retained-mode configuration switch."""
+    return [
+        f"{{% elif state_attr('{link}', 'automatic_status') == 'proxy_unavailable' %}}",
+        text("**Proxy Bluetooth no disponible**", "**Bluetooth proxy unavailable**"),
+        f"{{% elif state_attr('{link}', 'automatic_status') == 'observer_unavailable' %}}",
+        text("**Escucha automática no disponible**", "**Automatic listening unavailable**"),
+        f"{{% elif state_attr('{link}', 'automatic_status') == 'passive' %}}",
+        text("**Captura pasiva** · Solo observa anuncios, no conecta al reloj.",
+             "**Passive capture** · Observes advertisements without connecting to the watch."),
+        f"{{% elif state_attr('{link}', 'automatic_status') == 'disabled' %}}",
+        text("**Conexión automática desactivada**", "**Automatic connection disabled**"),
+        f"{{% elif state_attr('{link}', 'automatic_status') == 'listening' %}}",
+        text("**Escuchando al reloj**", "**Listening for your watch**")
+        + f"{{% set mode = state_attr('{link}', 'automatic_mode') %}}"
+        + "{% if mode == 'steps' %}" + text(" · Solo pasos", " · Steps only")
+        + "{% elif mode == 'all' %}" + text(" · Todos los datos", " · All data")
+        + "{% elif mode == 'retained' %}" + text(" · Abre CNCT en el reloj para conectar.",
+                                                " · Open CNCT on the watch to connect.")
+        + "{% endif %}",
+    ]
+
+
+def _last_automatic_attempt(link, text):
+    return [
+        f"{{% set attempt = state_attr('{link}', 'last_automatic_attempt') %}}",
+        "{% if attempt is mapping %}",
+        text("{% set labels = {'success': 'Completado', 'partial': 'Parcial', 'failed': 'Fallido', 'cancelled': 'Cancelado'} %}",
+             "{% set labels = {'success': 'Completed', 'partial': 'Partial', 'failed': 'Failed', 'cancelled': 'Cancelled'} %}"),
+        "{% set at = as_timestamp(attempt.get('at'), none) %}",
+        "{% if at is not none and attempt.get('result') in labels %}",
+        text("\nÚltimo intento automático: ", "\nLast automatic attempt: ")
+        + "{{ labels[attempt.result] }} · {{ at | timestamp_custom('"
+        + text("%d/%m %H:%M", "%Y-%m-%d %H:%M") + "') }}",
+        "{% endif %}",
+        "{% endif %}",
+    ]
+
+
 def _automatic_adjustment_status(entities, text):
     """One qualified status line; no protocol terminology or instructions at rest."""
     observed = entities["automatic_time_adjustment"]
@@ -233,24 +272,7 @@ def build_dashboard(registry, entry_id, language="es"):
                 "**Conectado** · El reloj está disponible.",
                 "**Connected** · Your watch is available.",
             ),
-            *(
-                [
-                    "{% elif is_state('"
-                    + entities["watch_connection"]
-                    + "', 'off') %}",
-                    text(
-                        "**Conexión automática no activada**",
-                        "**Automatic connection not enabled**",
-                    ),
-                    "{% elif is_state('" + entities["watch_connection"] + "', 'on') %}",
-                    text(
-                        "**Esperando al reloj** · Abre CNCT en el reloj para conectar.",
-                        "**Waiting for your watch** · Open CNCT on the watch to connect.",
-                    ),
-                ]
-                if modern
-                else []
-            ),
+            *_automatic_connection_status(link, text),
             "{% else %}",
             text(
                 "**Configuración automática no disponible**"
@@ -289,6 +311,7 @@ def build_dashboard(registry, entry_id, language="es"):
                 "\n✓ Last send checked against the watch.",
             ),
             "{% endif %}",
+            *_last_automatic_attempt(link, text),
             *([_automatic_adjustment_status(entities, text)] if has_auto_time else []),
         ]
     )

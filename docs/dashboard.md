@@ -97,6 +97,14 @@ Where supported, the three shortcuts open the stock time zone and 12/24-hour con
 
 **Automatic time sync** turns the watch’s own time adjustment on or off. **Minute of the sync** is the minute past the hour (0–59), not an hourly schedule in Home Assistant. Connect manually and make the edit before **Refresh watch data**. The status shows the last observed value, not one guessed from a command. If the setting needs verification, the editors give way to **Verify time sync** on a usable manual connection. See the [clock recovery guide](auto-time-setting.md) before repeating any change.
 
+The header distinguishes active listening, passive capture, an unavailable
+proxy and disabled automation. Listening means an observer is registered, not
+that the watch is in range or connected. The last automatic attempt shows its
+time and outcome; a manual read or a passive advertisement never replaces it.
+The integration's diagnostics show up to eight completed automatic attempts
+from the current session, including failures. This list resets on reload or
+restart. For an existing dashboard, regenerate the YAML and update it manually.
+
 The native device page keeps **Listen for watch**, on-demand readings and technical details. Listening collects data in Home Assistant; it is not the watch’s time adjustment. In the single-cycle integration, each admitted automatic link reads once and closes. See [the dashboard guide](public-dashboard.md#english) for the controls at a glance.
 
 ## Verification and limits

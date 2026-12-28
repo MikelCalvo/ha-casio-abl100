@@ -1,0 +1,188 @@
+{
+  "auto_read.py": {
+    "baseline_sha256": "df21d3b025d8a8c870d553902217acdb2ea4c03cbe47cc210510d63ed7040a17",
+    "candidate_sha256": "fbdb1c721172bd334afa1fc4d973bff2f9f9923a5f1d0a14e795e1bfb6af4a59",
+    "hunks": [
+      [
+        2,
+        3,
+        "30b95194e0999a2d53b62ac0e516e3e24eb7c6eb5f3da56d4cafad25e7798c27",
+        ""
+      ],
+      [
+        24,
+        25,
+        "b377039b92321c64b005f1b34b9326252f1faa62706a36d573e42c8a885cbe0b",
+        ""
+      ],
+      [
+        72,
+        127,
+        "4cabef903a091ff062b0fe057470159f6ebcc5b321e38d0e5cfd217b8c849cae",
+        ""
+      ],
+      [
+        272,
+        273,
+        "6782bfc1cdb7a68f9b3f05a6f2c209167962dfe00c8bdd5b81a48f16ffd65cdd",
+        ""
+      ],
+      [
+        340,
+        342,
+        "b8949e20290e490b2911912fe09b17740b94c5075eca07ed8c4e9606a81cedee",
+        ""
+      ],
+      [
+        402,
+        403,
+        "cd0f3446c8c00132b05cac4b0b816b0bad7712055cd96a2a543d888e5dffc7f6",
+        ""
+      ],
+      [
+        425,
+        431,
+        "1f6f7c6278b5a6816890cfd5171cac273216e6fef7539dc94251cd6d6d41b9e0",
+        ""
+      ],
+      [
+        473,
+        474,
+        "64aabfc57a9370297e8bb0b9dc0fa612c4be9f448d850638673cd33816d0bd27",
+        ""
+      ],
+      [
+        576,
+        577,
+        "70e60f4d9fc32c441c8fb0d2a147862d9c5d2c408d57c029b4f1f395bebe920f",
+        ""
+      ],
+      [
+        593,
+        594,
+        "d1d9e50a13fb36b2085399cd6f98a537c23f0a4019b49c912e139458ad7e0729",
+        ""
+      ],
+      [
+        603,
+        607,
+        "c9537a1bf9cb9e41a8faecae2ceb869c272867d37968653bb43ca509e1533e6f",
+        ""
+      ],
+      [
+        621,
+        622,
+        "d1d9e50a13fb36b2085399cd6f98a537c23f0a4019b49c912e139458ad7e0729",
+        ""
+      ],
+      [
+        626,
+        628,
+        "b15a61453082c8e3d0dfed893d28b76fb5f7a42704201fa1e6771158b49dfe6f",
+        ""
+      ],
+      [
+        629,
+        631,
+        "4652c660931443e00c91ff695b42250334583326471aaf2c021a615d08062ba6",
+        ""
+      ],
+      [
+        633,
+        635,
+        "4652c660931443e00c91ff695b42250334583326471aaf2c021a615d08062ba6",
+        ""
+      ],
+      [
+        636,
+        638,
+        "bb6742d9d5aaa35293a5dd22889ca7f6e4fed06672d31777e109aa58269162e4",
+        ""
+      ],
+      [
+        652,
+        653,
+        "6782bfc1cdb7a68f9b3f05a6f2c209167962dfe00c8bdd5b81a48f16ffd65cdd",
+        ""
+      ],
+      [
+        671,
+        672,
+        "6782bfc1cdb7a68f9b3f05a6f2c209167962dfe00c8bdd5b81a48f16ffd65cdd",
+        ""
+      ],
+      [
+        680,
+        681,
+        "6782bfc1cdb7a68f9b3f05a6f2c209167962dfe00c8bdd5b81a48f16ffd65cdd",
+        ""
+      ]
+    ]
+  },
+  "binary_sensor.py": {
+    "baseline_sha256": "7322de7e4512bd5fd7af72af59a74c9270d9168a618be78723f929e524bbe0e7",
+    "candidate_sha256": "19867baa4d7c7fade167db84d46a754dd1778a963fc7831dcdaf86c80603f98f",
+    "hunks": [
+      [
+        68,
+        72,
+        "4774028980f6786c6949a8e5c96c1af0cba172dc036f0516c03e21e343fb348c",
+        ""
+      ],
+      [
+        79,
+        80,
+        "69ba8a9ecb7d89a4beb3e06279f2ed8042db3b677881ad1924995d5b6d5e4ad1",
+        "                        failure_kind=None, failure_stage=None, native_status=None)\n"
+      ],
+      [
+        92,
+        93,
+        "1550a935e59c37315128b6173a29bb2e06b4a2a1ea57b7441888ff1ca8674e1e",
+        "        return attrs\n"
+      ]
+    ]
+  },
+  "diagnostics.py": {
+    "baseline_sha256": "688083af2eb9cd0d49cc7ba8a8ea05c08ac20d966c0e8a0b59b182741aea4a16",
+    "candidate_sha256": "9c7cc8274205683095c8b60871789903df4beea0e50e0497ef23b01191b25afa",
+    "hunks": [
+      [
+        110,
+        111,
+        "5bcc3172a37d3418f323233b863c82f885d285c63c7415196231c36fc060ce3f",
+        ""
+      ]
+    ]
+  },
+  "native_sync.py": {
+    "baseline_sha256": "508a9b294b31ee37c6b2b554c9533b266802cab1b50d65acd44e5da5c86f7f3e",
+    "candidate_sha256": "c32bd68a1e9eca090595801f78253acd4850a058256859cbca15a896cd0d3149",
+    "hunks": [
+      [
+        35,
+        36,
+        "eaaad99584bc5270fb67fac05070ab7c43bc25ad2321fe1e1586f81f615518c5",
+        "def _report_failure(error, stage, api=None):\n"
+      ],
+      [
+        55,
+        58,
+        "be4bd97fd21af25b8ddf347c83d48af7b67989805af8f29986e342bae41ac84e",
+        ""
+      ],
+      [
+        123,
+        125,
+        "cf970ae1494ad1b6d75fb2e05dbe432834165983762d104a6d75a4d7cdace638",
+        ""
+      ],
+      [
+        306,
+        308,
+        "29791f707331f75d98f0399e7bee179e991a9cdd697676d8e6c945cc03013c4e",
+        "        _report_failure(error, diagnostic_stage, reader.api if reader is not None else None)\n"
+      ]
+    ]
+  }
+}

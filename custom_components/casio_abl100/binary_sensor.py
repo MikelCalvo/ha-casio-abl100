@@ -66,6 +66,10 @@ class InteractiveConnectionSensor(HourlySignalSensor):
 
     @property
     def extra_state_attributes(self):
+        reader = self.session.auto_reader
+        automatic = dict(automatic_mode=reader.mode if reader is not None else 'off',
+                         automatic_status=reader.observation_status if reader is not None else 'disabled',
+                         last_automatic_attempt=reader.latest_attempt if reader is not None else None)
         controller = self.session.interactive_session
         if controller is None:
             from .native_sync import GROUPS
@@ -73,7 +77,7 @@ class InteractiveConnectionSensor(HourlySignalSensor):
                         wait_expires_at=None, idle_expires_at=None, session_expires_at=None,
                         operation_result='never', group_results=dict.fromkeys(GROUPS, 'not_attempted'),
                         cleanup_result='not_attempted', close_reason=None,
-                        failure_kind=None, failure_stage=None, native_status=None)
+                        failure_kind=None, failure_stage=None, native_status=None, **automatic)
         attrs = {key: getattr(controller, key) for key in (
             'phase', 'link_state', 'operation_result', 'cleanup_result', 'close_reason')}
         fault = controller.native_fault
@@ -86,7 +90,7 @@ class InteractiveConnectionSensor(HourlySignalSensor):
         for key in ('wait_expires_at', 'idle_expires_at', 'session_expires_at'):
             value = getattr(controller, key)
             attrs[key] = value.isoformat() if value is not None else None
-        return attrs
+        return attrs | automatic
 
 
 async def async_setup_entry(hass, entry, async_add_entities):

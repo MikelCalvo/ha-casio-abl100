@@ -631,9 +631,29 @@ def apply_retained_inverse(source, name, oracle):
     return restored
 
 
+AUTOMATIC_STATUS_PATHS = {'auto_read.py', 'binary_sensor.py', 'diagnostics.py', 'native_sync.py'}
+
+
+def automatic_status_source(name):
+    """Peel the observation-only successor before checking historical pins."""
+    source = (ROOT / name).read_text()
+    if name not in AUTOMATIC_STATUS_PATHS:
+        return source
+    oracle = json.loads(Path(__file__).with_name('automatic_status_inverse.json').read_text())
+    assert set(oracle) == AUTOMATIC_STATUS_PATHS
+    pins = oracle[name]
+    assert digest(source.encode()) == pins['candidate_sha256'], name
+    return apply_retained_inverse(source, name, pins)
+
+
+def test_automatic_status_inverse_preserves_public_component():
+    for name in AUTOMATIC_STATUS_PATHS:
+        automatic_status_source(name)
+
+
 def apply_union_inverse(name, track, paths):
     """Require exact composed bytes before reconstructing one pinned parent."""
-    source = (ROOT / name).read_text()
+    source = automatic_status_source(name)
     oracle = json.loads(Path(__file__).with_name(f'public_category_union_to_{track}_inverse.json').read_text())
     assert set(oracle) == paths
     if name not in oracle:
@@ -749,7 +769,7 @@ def device_categories_source(name):
 def test_device_categories_inverse_restores_6623db8():
     oracle = json.loads(Path(__file__).with_name('device_categories_inverse.json').read_text())
     for name, pins in oracle.items():
-        assert digest((ROOT / name).read_bytes()) == pins['candidate_sha256']
+        assert digest(automatic_status_source(name).encode()) == pins['candidate_sha256']
         assert digest(device_categories_source(name).encode()) == pins['baseline_sha256']
 
 

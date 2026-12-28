@@ -154,6 +154,7 @@ async def test_automatic_cycle_waits_for_cleanup_and_consumes_raw_during_close(p
         assert queries(p) == list(QUERIES)
         assert p.wire.entered.is_set(), 'Automatic read never entered DISCONNECT'
         assert c.close_reason == 'completed' and c.phase == 'closing'
+        assert reader.latest_attempt is None
         assert not c.operation_complete.done() and reader._task is not None
         assert not c.root.done() and c.root in p.session.tasks and p.session.lock.locked()
         with clock(now + 31):  # Fresh even after a quiet gap, but this owner is closing.
@@ -172,6 +173,8 @@ async def test_automatic_cycle_waits_for_cleanup_and_consumes_raw_during_close(p
         expected = 'failed' if cleanup_failed else 'success'
         assert c.cleanup_result == expected and c.closed.result().result == expected
         assert c.operation_complete.result().cleanup_result == expected
+        attempt = reader.latest_attempt
+        assert attempt is not None and attempt['result'] == expected
         assert not p.api._notify_callbacks and c.maintenance_handle is None
         assert reader._retained_retry is None
     finally:
@@ -223,6 +226,7 @@ async def test_manual_refresh_wins_handoff_without_automatic_second_cycle(produc
             await spin_until(lambda: reader._task is None)
             assert c.usable and c.operation_result == 'success'
             assert len(connects(p)) == 1 and queries(p) == list(QUERIES)
+            assert reader.latest_attempt is None, 'Manual handoff is not an automatic read'
             await p.session.read_interactive()
             assert c.usable and queries(p) == list(QUERIES) * 2
     finally:

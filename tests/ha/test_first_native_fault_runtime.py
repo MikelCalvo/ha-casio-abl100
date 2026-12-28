@@ -25,13 +25,15 @@ COMPACT_TIME_KEYS = {'primary_time_zone', 'secondary_time_zone', 'time_format_se
 AUTO_TIME_KEYS = {'auto_time_setting', 'auto_time_adjustment_minute'}
 CLOCK_KEYS = LEGACY_CLOCK_KEYS | COMPACT_TIME_KEYS | AUTO_TIME_KEYS
 FAULT_KEYS = {'failure_kind', 'failure_stage', 'native_status'}
+AUTOMATIC_IDLE = {'automatic_mode': 'off', 'automatic_status': 'disabled', 'last_automatic_attempt': None}
 OLD_KEYS = {'phase', 'link_state', 'usable', 'wait_expires_at', 'idle_expires_at',
             'session_expires_at', 'operation_result', 'group_results', 'cleanup_result', 'close_reason'}
 
 
 def diagnostic(p, stage=None, code=None):
     attrs = status(p)['attributes']
-    assert set(attrs) == OLD_KEYS | FAULT_KEYS | {'friendly_name', 'icon'}
+    assert set(attrs) == OLD_KEYS | FAULT_KEYS | AUTOMATIC_IDLE.keys() | {'friendly_name', 'icon'}
+    assert {key: attrs[key] for key in AUTOMATIC_IDLE} == AUTOMATIC_IDLE
     expected = dict(failure_kind='native_link_loss' if stage is not None else None,
                     failure_stage=stage, native_status=code)
     assert {key: attrs[key] for key in FAULT_KEYS} == expected
