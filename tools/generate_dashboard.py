@@ -258,20 +258,25 @@ def build_dashboard(registry, entry_id, language="es"):
     heading = "\n".join(
         [
             "# Casio ABL-100",
-            "{% if is_state('"
-            + link
-            + "', 'on') and state_attr('"
-            + link
-            + "', 'phase') in ['reading', 'applying'] %}",
+            f"{{% set phase = state_attr('{link}', 'phase') %}}"
+            "{% if phase == 'waiting' %}",
+            text("**Esperando al reloj** · Abre CNCT en el reloj.",
+                 "**Waiting for your watch** · Open CNCT on the watch."),
+            "{% elif phase in ['starting', 'connecting'] %}",
+            text("**Conectando…**", "**Connecting…**"),
+            "{% elif phase == 'closing' %}",
+            text("**Cerrando conexión…**", "**Closing the connection…**"),
+            f"{{% elif is_state('{link}', 'on') and phase in ['reading', 'applying'] %}}",
             text(
                 "**Leyendo el reloj o enviando cambios…**",
                 "**Reading your watch or sending changes…**",
             ),
-            "{% elif is_state('" + link + "', 'on') %}",
-            text(
-                "**Conectado** · El reloj está disponible.",
-                "**Connected** · Your watch is available.",
-            ),
+            f"{{% elif is_state('{link}', 'on') %}}",
+            f"{{% if phase == 'connected' and state_attr('{link}', 'usable') is true %}}"
+            + text("**Conectado** · El reloj está listo.", "**Connected** · Your watch is ready.")
+            + "{% else %}"
+            + text("**El reloj aún no está listo**", "**Your watch is not ready yet**")
+            + "{% endif %}",
             *_automatic_connection_status(link, text),
             "{% else %}",
             text(

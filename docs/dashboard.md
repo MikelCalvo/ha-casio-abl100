@@ -97,7 +97,11 @@ Where supported, the three shortcuts open the stock time zone and 12/24-hour con
 
 **Automatic time sync** turns the watch’s own time adjustment on or off. **Minute of the sync** is the minute past the hour (0–59), not an hourly schedule in Home Assistant. Connect manually and make the edit before **Refresh watch data**. The status shows the last observed value, not one guessed from a command. If the setting needs verification, the editors give way to **Verify time sync** on a usable manual connection. See the [clock recovery guide](auto-time-setting.md) before repeating any change.
 
-The header distinguishes active listening, passive capture, an unavailable
+After you press **Connect watch**, the header asks you to open CNCT when Home
+Assistant is ready for it. It shows **Connecting…** while preparing the link and
+only says the watch is ready once the connection is usable.
+
+At rest, the header distinguishes active listening, passive capture, an unavailable
 proxy and disabled automation. Listening means an observer is registered, not
 that the watch is in range or connected. The last automatic attempt shows its
 time and outcome. It records reads started by the listener, even if CNCT

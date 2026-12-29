@@ -64,6 +64,61 @@ async def test_fresh_setup_offers_only_connect_for_a_free_link(unified):
     assert_clean(p)
 
 
+async def test_manual_connect_button_updates_generated_heading(unified):
+    from homeassistant.helpers.template import Template
+    from tests.ha.test_native_alarm_runtime import spin_until
+
+    p = unified
+    registry = er.async_get(p.hass)
+    rows = [entry.as_partial_dict for entry in registry.entities.values()]
+    keys = {entry.unique_id.removeprefix(p.watch.unique_id + "_"): entry.entity_id
+            for entry in registry.entities.values() if entry.config_entry_id == p.watch.entry_id}
+    panel = generator().build_dashboard(rows, p.watch.entry_id, language="es")
+    template = Template(panel["views"][0]["cards"][0]["cards"][0]["content"], p.hass)
+
+    def link():
+        return p.hass.states.get(keys["interactive_connected"])
+
+    def heading():
+        return template.async_render().splitlines()[2]
+
+    def press(key):
+        return p.hass.services.async_call("button", "press", {"entity_id": keys[key]}, blocking=True)
+
+    idle = heading()
+    p.wire.hold_at = "services"
+    task = asyncio.create_task(press("connect_interactive"))
+    try:
+        await spin_until(lambda: task.done() or link().attributes["phase"] == "waiting")
+        assert not task.done() and not p.wire.calls
+        waiting = heading()
+        p.wire.raw()
+        await spin_until(lambda: task.done() or (
+            p.wire.entered.is_set() and link().attributes["phase"] == "connecting"))
+        assert not task.done() and p.wire.entered.is_set()
+        assert p.session.interactive_session.link_state == "connected"
+        assert link().attributes["phase"] == "connecting" and link().attributes["usable"] is False
+        connecting = heading()
+        p.wire.release.set()
+        await asyncio.wait_for(task, 5)
+        assert link().attributes["usable"] is True
+        ready = heading()
+    finally:
+        p.wire.release.set()
+        if not task.done():
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        if p.session.interactive_session is not None and p.session.interactive_session.active:
+            await asyncio.wait_for(press("close_interactive"), 5)
+    assert_clean(p)
+    assert heading() == idle
+    assert (waiting, connecting, ready) == (
+        "**Esperando al reloj** · Abre CNCT en el reloj.",
+        "**Conectando…**",
+        "**Conectado** · El reloj está listo.",
+    )
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 async def test_real_registry_renames_two_entries_retained_identity_and_public_attributes(
     unified,  # noqa: F811 - imported pytest fixture dependency

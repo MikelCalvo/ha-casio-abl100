@@ -56,7 +56,8 @@ async def test_automatic_status_is_passive_and_honest(hass, language, link, stat
     rows = modern_registry()
     heading = generator().build_dashboard(rows, ENTRY, language)["views"][0]["cards"][0]["cards"][0]["content"]
     # HA omits attributes of unavailable entities. The switch is not authority.
-    attrs = {"phase": "idle", "automatic_mode": "retained", "automatic_status": status}
+    attrs = {"phase": "connected" if link == "on" else "idle", "usable": link == "on",
+             "automatic_mode": "retained", "automatic_status": status}
     hass.states.async_set(by_key(rows, "interactive_connected")["entity_id"], link,
                           {} if link == "unavailable" else attrs)
     hass.states.async_set("switch.custom_watch_listening", "on")
@@ -79,6 +80,30 @@ async def test_automatic_status_is_passive_and_honest(hass, language, link, stat
         assert "CNCT" not in rendered
 
 
+@pytest.mark.parametrize("language", ["es", "en"])
+@pytest.mark.parametrize("phase, link_state, es, en", [
+    ("starting", "unknown", "**Conectando…**", "**Connecting…**"),
+    ("waiting", "unknown", "**Esperando al reloj** · Abre CNCT en el reloj.",
+     "**Waiting for your watch** · Open CNCT on the watch."),
+    ("connecting", "unknown", "**Conectando…**", "**Connecting…**"),
+    ("connecting", "on", "**Conectando…**", "**Connecting…**"),
+    ("connected", "on", "**El reloj aún no está listo**", "**Your watch is not ready yet**"),
+    ("closing", "on", "**Cerrando conexión…**", "**Closing the connection…**"),
+    ("closing", "unknown", "**Cerrando conexión…**", "**Closing the connection…**"),
+    ("closed", "off", "**Conexión automática desactivada**", "**Automatic connection disabled**"),
+])
+async def test_manual_connection_heading_follows_phase(hass, language, phase, link_state, es, en):
+    rows = modern_registry()
+    heading = markdown_with(generator().build_dashboard(rows, ENTRY, language)["views"][0], "# Casio")
+    connection = by_key(rows, "interactive_connected")["entity_id"]
+    hass.states.async_set(connection, link_state, {
+        "phase": phase, "usable": False, "automatic_status": "disabled",
+    })
+    rendered = Template(heading, hass).async_render()
+    assert rendered.splitlines()[2] == (es if language == "es" else en)
+    assert ("CNCT" in rendered) == (phase == "waiting")
+
+
 async def test_friendly_heading_renders_read_only_states_and_uncertainty(hass):
     rows = modern_registry()
     panel = generator().build_dashboard(rows, ENTRY)
@@ -93,7 +118,7 @@ async def test_friendly_heading_renders_read_only_states_and_uncertainty(hass):
     assert "Escuchando al reloj" in template.async_render()
     hass.states.async_set(connection, "on", {"phase": "reading"})
     assert "Leyendo el reloj" in template.async_render()
-    hass.states.async_set(connection, "on", {"phase": "connected"})
+    hass.states.async_set(connection, "on", {"phase": "connected", "usable": True})
     assert "**Conectado**" in template.async_render()
     hass.states.async_set(send, "unknown", {"draft_pending": True, "draft_saved": True})
     assert "Guardado en Home Assistant" in template.async_render()
