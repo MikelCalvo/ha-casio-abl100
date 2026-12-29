@@ -255,6 +255,7 @@ def build_dashboard(registry, entry_id, language="es"):
         }
 
     link, apply = entities["interactive_connected"], entities["apply_alarm_draft"]
+    steps_id = entities["steps_today"]
     heading = "\n".join(
         [
             "# Casio ABL-100",
@@ -317,6 +318,10 @@ def build_dashboard(registry, entry_id, language="es"):
             ),
             "{% endif %}",
             *_last_automatic_attempt(link, text),
+            f"{{% if state_attr('{steps_id}', 'fresh') is false and is_number(states('{steps_id}')) %}}",
+            text("\nPasos: último dato conocido · pendiente de actualizar.",
+                 "\nSteps: last known value · waiting for a new read."),
+            "{% endif %}",
             *([_automatic_adjustment_status(entities, text)] if has_auto_time else []),
         ]
     )

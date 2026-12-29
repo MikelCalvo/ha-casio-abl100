@@ -154,6 +154,32 @@ async def test_daily_panel_names_the_step_timestamp_separately_from_attempt(hass
     assert label not in rendered
 
 
+@pytest.mark.parametrize('language, label', [
+    ('es', 'Pasos: último dato conocido · pendiente de actualizar.'),
+    ('en', 'Steps: last known value · waiting for a new read.'),
+])
+@pytest.mark.parametrize('state, attrs, visible', [
+    ('120', {'fresh': False}, True),
+    ('0', {'fresh': False}, True),
+    ('0', {'fresh': True}, False),
+    ('120', {}, False),
+    ('unavailable', {'fresh': False}, False),
+    ('unknown', {'fresh': False}, False),
+    ('not-a-count', {'fresh': False}, False),
+])
+async def test_daily_panel_qualifies_only_known_stale_steps(hass, language, label, state, attrs, visible):
+    rows = modern_registry()
+    panel = generator().build_dashboard(rows, ENTRY, language)
+    heading = markdown_with(panel['views'][0], '# Casio')
+    steps = by_key(rows, 'steps_today')['entity_id']
+    hass.states.async_set(steps, state, attrs)
+    rendered = Template(heading, hass).async_render()
+    assert (label in rendered) == visible
+    row = next(r for r in walk(panel) if r.get('entity') == steps and 'name' in r)
+    assert row['name'] == ('Pasos de hoy' if language == 'es' else 'Steps today')
+    assert hass.states.get(steps).state == state
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 async def test_old_switch_does_not_prove_listening_and_connected_text_keeps_last_result(hass, language):
     rows = modern_registry()

@@ -119,6 +119,46 @@ async def test_manual_connect_button_updates_generated_heading(unified):
     )
 
 
+async def test_activity_heading_distinguishes_restored_steps_from_a_new_read(unified):
+    from homeassistant.helpers.template import Template
+
+    p = unified
+    registry = er.async_get(p.hass)
+    rows = [entry.as_partial_dict for entry in registry.entities.values()]
+    keys = {entry.unique_id.removeprefix(p.watch.unique_id + "_"): entry.entity_id
+            for entry in registry.entities.values() if entry.config_entry_id == p.watch.entry_id}
+    panel = generator().build_dashboard(rows, p.watch.entry_id, language="es")
+    template = Template(panel["views"][0]["cards"][0]["cards"][0]["content"], p.hass)
+    label = "Pasos: último dato conocido · pendiente de actualizar."
+    step_id = keys["steps_today"]
+
+    async def read():
+        task = asyncio.create_task(p.hass.services.async_call(
+            "button", "press", {"entity_id": keys["read_all"]}, blocking=True))
+        await drive(task, p)
+        await p.hass.async_block_till_done()
+        assert p.session.sync_result == "success"
+        assert p.hass.states.get(step_id).attributes["fresh"] is True
+
+    await read()
+    initial = p.hass.states.get(step_id).state
+    assert initial == "1485"
+    assert label not in template.async_render()
+    wire_calls = tuple(p.wire.calls)
+    assert await p.hass.config_entries.async_reload(p.watch.entry_id)
+    p.session = p.watch.runtime_data
+    await p.hass.async_block_till_done()
+    restored = p.hass.states.get(step_id)
+    assert (restored.state, restored.attributes["fresh"]) == (initial, False)
+    assert tuple(p.wire.calls) == wire_calls
+    stale_heading = template.async_render()
+    await read()
+    assert p.hass.states.get(step_id).state == initial
+    assert label not in template.async_render()
+    assert_clean(p)
+    assert label in stale_heading
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 async def test_real_registry_renames_two_entries_retained_identity_and_public_attributes(
     unified,  # noqa: F811 - imported pytest fixture dependency

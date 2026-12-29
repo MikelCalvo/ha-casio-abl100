@@ -113,7 +113,9 @@ automático muestra su hora y resultado. Se registra cuando la propia escucha
 inicia la lectura, incluso si el anuncio lo provocó CNCT; una lectura iniciada
 desde un botón de Home Assistant no lo sustituye. **Última lectura correcta de
 pasos** es la fecha del último dato de pasos obtenido, manual o automático, aunque
-el intento más reciente haya fallado.
+el intento más reciente haya fallado. Si el contador muestra el último dato
+conocido (por ejemplo, tras reiniciar), el panel lo indica sin ocultar el valor.
+El aviso desaparece al leer los pasos de nuevo, aunque el número no cambie.
 
 Los diagnósticos incluyen hasta ocho intentos terminados, también los fallidos.
 Se guardan localmente para cada reloj y se conservan al recargar o reiniciar Home

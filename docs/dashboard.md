@@ -107,7 +107,10 @@ that the watch is in range or connected. The last automatic attempt shows its
 time and outcome. It records reads started by the listener, even if CNCT
 triggered the advertisement; a read started from a Home Assistant button does
 not replace it. **Last successful step read** shows when steps last came in,
-manually or automatically, even if the latest attempt failed.
+manually or automatically, even if the latest attempt failed. If the count is
+still showing the last known value (for example, after a restart), the panel
+labels it without hiding the number. The note disappears once a new step read
+succeeds, even if the count stays the same.
 
 Diagnostics show up to eight finished attempts, including failures. Home
 Assistant keeps them locally for each watch across reloads and restarts, even
