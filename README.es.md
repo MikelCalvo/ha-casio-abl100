@@ -31,7 +31,7 @@ Si quieres la vista de la captura, configura el [panel Lovelace opcional](docs/d
 
 ## Contribuir
 
-¿Has encontrado un fallo o tienes una idea? [Abre una incidencia](https://github.com/MikelCalvo/ha-casio-abl100/issues/new). Para enviar un cambio, consulta la [guía de contribución](CONTRIBUTING.md), que explica cómo ejecutar las pruebas y qué datos quitar de los diagnósticos antes de compartirlos.
+¿Has encontrado un fallo o tienes una idea? [Abre una incidencia](https://github.com/MikelCalvo/ha-casio-abl100/issues/new/choose). Para enviar un cambio, consulta la [guía de contribución](CONTRIBUTING.md), que explica cómo ejecutar las pruebas y qué datos quitar de los diagnósticos antes de compartirlos.
 
 ## Licencia
 

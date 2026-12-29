@@ -4,7 +4,9 @@
 
 ## Reporting a problem
 
-Include the integration commit, Home Assistant and ESPHome versions, the proxy type and connection mode, what you did, and what Home Assistant and the watch each reported. For a failed read, the per-group result and cleanup result are more useful than just `ERR`. Share only redacted diagnostics. Keep Bluetooth addresses, tokens, raw captures and entity-registry exports out of issues and patches. The default local dashboard filenames are ignored by Git; still check every staged file before committing.
+Use the [bug report form](https://github.com/MikelCalvo/ha-casio-abl100/issues/new?template=bug_report.yml). Include the integration version, Home Assistant Core and ESPHome firmware versions, and what Home Assistant and the watch each reported. For failed reads, the connection mode, per-group result and cleanup result tell us more than `ERR` by itself.
+
+Share only reviewed, redacted Casio diagnostics. Keep Bluetooth addresses, IPs, tokens, raw captures, full logs and entity-registry exports out of issues and patches. The default local dashboard filenames are ignored by Git; still check every staged file before committing.
 
 ## Submitting a change
 

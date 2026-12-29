@@ -1,0 +1,51 @@
+name: Bug report / Informar de un fallo
+description: Report a problem with the Casio integration. You can write in English or Spanish.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Don't share Bluetooth addresses, IPs, tokens, full logs, or registry exports.
+        Las incidencias son públicas. No compartas direcciones Bluetooth, IP, tokens, registros completos ni exportaciones del registro de entidades.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What happened? / ¿Qué pasó?
+      description: Describe what you did, what you expected, and what Home Assistant and the watch showed. Say whether you pressed CNCT or left the watch to connect on its own, if relevant.
+      placeholder: |
+        Steps / Pasos:
+        Expected / Esperado:
+        Actual / Resultado:
+    validations:
+      required: true
+  - type: input
+    id: integration-version
+    attributes:
+      label: Integration version / Versión de la integración
+      description: Use the version shown in HACS, or the Git commit for a manual install.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: home-assistant-version
+    attributes:
+      label: Home Assistant Core version / Versión de Home Assistant Core
+      placeholder: '2026.10.4'
+    validations:
+      required: true
+  - type: input
+    id: esphome-version
+    attributes:
+      label: ESPHome proxy firmware version / Versión del firmware del proxy ESPHome
+      description: Use the version running on the Bluetooth proxy, not the ESPHome add-on version. If you don't know, say so.
+    validations:
+      required: false
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Casio diagnostics / Diagnósticos de Casio
+      description: |
+        In Home Assistant, go to Settings → Devices & services → Casio ABL-100WE. Open the integration entry menu and choose **Download diagnostics**. Attach only the reviewed Casio file or paste the relevant excerpt. If the integration never loaded, leave this blank.
+
+        En Home Assistant, ve a Ajustes → Dispositivos y servicios → Casio ABL-100WE. En el menú de la entrada, pulsa **Descargar diagnósticos**. Adjunta solo el archivo de Casio después de revisarlo o pega el fragmento relevante. Si no llegó a cargar, puedes dejarlo en blanco.
+    validations:
+      required: false

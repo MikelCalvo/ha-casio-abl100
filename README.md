@@ -31,7 +31,7 @@ Want the same view? Set up the [optional Lovelace dashboard](docs/dashboard.md) 
 
 ## Contributing
 
-Found a bug or have an idea? [Open an issue](https://github.com/MikelCalvo/ha-casio-abl100/issues/new). If you'd like to send a patch, the [contributing guide](CONTRIBUTING.md) explains how to run the tests and what to remove from diagnostics before sharing them.
+Found a bug or have an idea? [Open an issue](https://github.com/MikelCalvo/ha-casio-abl100/issues/new/choose). If you'd like to send a patch, the [contributing guide](CONTRIBUTING.md) explains how to run the tests and what to remove from diagnostics before sharing them.
 
 ## License
 
