@@ -634,9 +634,26 @@ def apply_retained_inverse(source, name, oracle):
 AUTOMATIC_STATUS_PATHS = {'auto_read.py', 'binary_sensor.py', 'diagnostics.py', 'native_sync.py'}
 
 
-def automatic_status_source(name):
-    """Peel the observation-only successor before checking historical pins."""
+PERSISTENT_ATTEMPT_PATHS = {'__init__.py', 'auto_read.py', 'binary_sensor.py', 'diagnostics.py', 'observations.py'}
+
+
+def persistent_attempt_source(name):
     source = (ROOT / name).read_text()
+    if name not in PERSISTENT_ATTEMPT_PATHS:
+        return source
+    pins = json.loads(Path(__file__).with_name('persistent_attempts_inverse.json').read_text())
+    assert set(pins) == PERSISTENT_ATTEMPT_PATHS
+    return apply_retained_inverse(source, name, pins[name])
+
+
+def test_persistent_attempt_delta_preserves_exact_public_base():
+    for name in PERSISTENT_ATTEMPT_PATHS:
+        persistent_attempt_source(name)
+
+
+def automatic_status_source(name):
+    """Peel the observation-only successors before checking historical pins."""
+    source = persistent_attempt_source(name)
     if name not in AUTOMATIC_STATUS_PATHS:
         return source
     oracle = json.loads(Path(__file__).with_name('automatic_status_inverse.json').read_text())

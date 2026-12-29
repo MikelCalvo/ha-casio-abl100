@@ -90,7 +90,7 @@
                 },
                 {
                   "entity": "sensor.renamed_1",
-                  "name": "Última actualización"
+                  "name": "Última lectura correcta de pasos"
                 }
               ]
             },

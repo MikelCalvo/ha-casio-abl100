@@ -13,6 +13,11 @@ You need the ABL-100WE, Home Assistant with Bluetooth enabled, and a connectable
 
 **Manual alternative:** back up your Home Assistant configuration, then copy `custom_components/casio_abl100` into your configuration's `custom_components/` folder and continue at step 2. On updates, keep a copy of the previous component folder. See the [device page guide](device-visibility.es.md) if you use device- or area-targeted automations.
 
+To roll back, select the previous version in HACS if one is available, or
+restore the previous component folder from your backup. Restart Home Assistant
+without deleting the integration entry. Keep your Home Assistant backup and
+existing dashboard; a component download does not replace a saved Lovelace view.
+
 ### First read
 
 1. Keep the watch near the proxy. If the phone is taking the Bluetooth connection, close its watch app or temporarily disable the phone's Bluetooth. Don't unpair or reset the watch.
@@ -31,6 +36,11 @@ Necesitas el ABL-100WE, Home Assistant con Bluetooth habilitado y un proxy Bluet
 2. Reinicia Home Assistant. Si es una instalación nueva, [añade Casio ABL-100WE](https://my.home-assistant.io/redirect/config_flow_start/?domain=casio_abl100) y elige el reloj o escribe su dirección Bluetooth exacta. Si solo actualizas, conserva la entrada existente; no borres ni vuelvas a añadir el reloj.
 
 **Instalación manual:** haz copia de la configuración de Home Assistant, copia `custom_components/casio_abl100` dentro de `custom_components/` en tu configuración y sigue desde el paso 2. Si actualizas, guarda la carpeta anterior. Consulta la [guía de la ficha](device-visibility.es.md) si tienes automatizaciones que apuntan a un dispositivo o un área.
+
+Para volver atrás, selecciona la versión anterior en HACS si está disponible,
+o restaura la carpeta anterior desde tu copia. Reinicia Home Assistant sin borrar
+la entrada de la integración. Conserva la copia de Home Assistant y tu panel:
+descargar el componente no sustituye un panel Lovelace guardado.
 
 ### Primera lectura
 

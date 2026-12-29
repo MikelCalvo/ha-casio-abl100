@@ -265,6 +265,30 @@ async def test_loaded_cache_sanitizes_future_and_invalid_groups_without_save():
 
 
 @pytest.mark.asyncio
+async def test_invalid_cached_attempts_are_ignored_and_live_history_survives_write_refusal():
+    m = api()
+    valid = dict(at=STAMP.isoformat(), result='failed', stage='connect', native_status=133)
+    data = payload()
+    data['groups']['automatic_attempts'] = [
+        valid, {**valid, 'native_status': True}, {**valid, 'at': '2026-10-18T12:34:56'},
+        {**valid, 'stage': 'PRIVATE_CANARY'}, {**valid, 'address': ADDRESS},
+    ]
+    async def fail_save(*_):
+        raise OSError('synthetic disk failure')
+    with patch.object(m.ObservationStore, 'async_load', return_value=data), patch.object(m.ObservationStore, 'async_save', fail_save):
+        c = cache()
+        await c.async_load_into(WatchSession(None, ADDRESS))
+        assert callable(getattr(c, 'attempt_history', None)), 'History is not restored by the observation store'
+        assert c.attempt_history() == [valid]
+        exported = c.attempt_history()
+        exported[0]['native_status'] = 1
+        assert c.attempt_history() == [valid]
+        another = dict(at=(STAMP + timedelta(seconds=1)).isoformat(), result='success', stage=None, native_status=None)
+        c.record_attempt(another)
+        await c.async_close()
+        assert c.attempt_history() == [valid, another]
+
+@pytest.mark.asyncio
 async def test_remove_cancellation_still_joins_writer_and_unlinks():
     m = api(); entered = asyncio.Event(); release = asyncio.Event(); disk = {}
     async def save(store, data):

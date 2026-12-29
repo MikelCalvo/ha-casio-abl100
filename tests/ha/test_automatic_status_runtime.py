@@ -192,8 +192,16 @@ async def test_history_is_bounded_and_keeps_each_attempt_once(producer):
     assert all(a['at'] <= b['at'] for a, b in zip(history, history[1:]))
     assert sum(p.wire.stage(c) == 'connect' for c in p.wire.calls) == 10
     assert 'PRIVATE_WIRE_FAULT' not in json.dumps(history)
+    calls_before_reload = tuple(p.wire.calls)
     await select_mode(p, 'off')
-    assert (await async_get_config_entry_diagnostics(p.hass, p.watch))['automatic_attempts'] == []
+    p.session = p.watch.runtime_data
+    assert p.session.auto_reader is None
+    assert (await async_get_config_entry_diagnostics(p.hass, p.watch))['automatic_attempts'] == history
+    assert link(p).attributes['last_automatic_attempt'] == history[-1]
+    assert 'Conexión automática desactivada' in header(p) and 'Completado' in header(p)
+    await select_mode(p, 'retained')
+    assert (await async_get_config_entry_diagnostics(p.hass, p.watch))['automatic_attempts'] == history
+    assert tuple(p.wire.calls) == calls_before_reload
 
 
 @pytest.mark.parametrize('fails', [False, True])

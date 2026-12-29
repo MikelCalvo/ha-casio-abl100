@@ -21,7 +21,7 @@ You need a **Casio ABL-100WE**, Home Assistant with Bluetooth enabled, and an **
 [![Open in HACS or Home Assistant Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MikelCalvo&repository=ha-casio-abl100&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
-Add it as a **custom repository**, download it, and restart Home Assistant. Then use this button to set up the watch:
+Add it as a **custom repository**, download the [latest release](https://github.com/MikelCalvo/ha-casio-abl100/releases/latest), and restart Home Assistant. If you already have the integration, keep your existing entry. On a first install, use this button to set up the watch:
 
 [![Add the installed integration to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=casio_abl100)
 

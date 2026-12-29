@@ -105,10 +105,16 @@ Si la instalación los tiene, los tres accesos abren los controles de zona horar
 El encabezado distingue la escucha activa, la captura pasiva, la falta de proxy
 y la conexión automática desactivada. **Escuchando** significa que hay un
 observador activo, no que el reloj esté cerca o conectado. El último intento
-automático muestra su hora y resultado; una lectura manual o un anuncio pasivo
-no lo sustituyen. Los diagnósticos de la integración incluyen hasta ocho
-intentos terminados de la sesión actual, también los fallidos. La lista se
-reinicia al recargar la integración o reiniciar Home Assistant. Si ya tienes un
+automático muestra su hora y resultado. Se registra cuando la propia escucha
+inicia la lectura, incluso si el anuncio lo provocó CNCT; una lectura iniciada
+desde un botón de Home Assistant no lo sustituye. **Última lectura correcta de
+pasos** es la fecha del último dato de pasos obtenido, manual o automático, aunque
+el intento más reciente haya fallado.
+
+Los diagnósticos incluyen hasta ocho intentos terminados, también los fallidos.
+Se guardan localmente para cada reloj y se conservan al recargar o reiniciar Home
+Assistant, incluso con la escucha desactivada. No se recuperan intentos previos a
+esta actualización. La captura pasiva no cuenta como intento. Si ya tienes un
 panel, vuelve a generar su YAML y actualízalo manualmente.
 
 La ficha nativa conserva **Escuchar reloj**, las lecturas puntuales y los detalles técnicos. La escucha recoge datos en Home Assistant; no pone el reloj en hora. En la integración de un solo ciclo, cada conexión automática admitida lee una vez y se cierra. La [guía del panel](public-dashboard.md#español) resume los controles.

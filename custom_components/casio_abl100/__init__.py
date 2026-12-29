@@ -197,6 +197,11 @@ class WatchSession:
             raise ValueError('Unsupported named time zone')
         await self._clock_action('set_primary_zone' if primary else 'set_secondary_zone', profile=option)
 
+    def automatic_attempts(self):
+        if self.observations is not None:
+            return self.observations.attempt_history()
+        return self.auto_reader.attempt_history() if self.auto_reader is not None else []
+
     def _queue_observation_save(self, group):
         """Observation failures cannot revoke a validated synchronous commit."""
         if group == 'zones':

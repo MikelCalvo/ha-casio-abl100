@@ -21,7 +21,7 @@ Necesitas un **Casio ABL-100WE**, Home Assistant con Bluetooth habilitado y un *
 [![Abrir en HACS o Marketplace de Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MikelCalvo&repository=ha-casio-abl100&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
-Añádela como **repositorio personalizado**, descárgala y reinicia Home Assistant. Después, usa este botón para configurar el reloj:
+Añádela como **repositorio personalizado**, descarga la [última versión](https://github.com/MikelCalvo/ha-casio-abl100/releases/latest) y reinicia Home Assistant. Si ya tenías la integración, conserva la entrada existente. Si es la primera instalación, usa este botón para configurar el reloj:
 
 [![Añadir la integración instalada a Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=casio_abl100)
 

@@ -15,6 +15,7 @@ from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.event import async_track_time_interval
 
 from .native_alarms import NativeProxyNotReady, _usable, select_proxy
+from .observations import ATTEMPT_HISTORY_MAX
 
 _LOGGER = logging.getLogger(__name__)
 QUIET_GAP = 30.0
@@ -22,7 +23,6 @@ MAX_AGE = 5.0
 _NAMES = ('ABL-100', 'ABL-100WE', 'CASIO ABL-100', 'CASIO ABL-100WE')
 _WINDOW_COUNT_MAX = 2**31 - 1
 _WINDOW_HISTORY_MAX = 16
-_ATTEMPT_HISTORY_MAX = 8
 
 
 def _finite_time(value):
@@ -71,7 +71,7 @@ class AutoStepReader:
         self._window_raw_count = 0
         self._window_gap_count = 0
         self._published_status = None
-        self._attempts = deque(maxlen=_ATTEMPT_HISTORY_MAX)
+        self._attempts = deque(maxlen=ATTEMPT_HISTORY_MAX)
 
     @property
     def observation_status(self):
@@ -96,14 +96,22 @@ class AutoStepReader:
 
     @property
     def latest_attempt(self):
-        return dict(self._attempts[-1]) if self._attempts else None
+        history = self.attempt_history()
+        return history[-1] if history else None
 
     def attempt_history(self):
+        observations = getattr(self.session, 'observations', None)
+        if observations is not None:
+            return observations.attempt_history()
         return [dict(attempt) for attempt in self._attempts]
 
     def _record_attempt(self, result, stage=None, status=None):
-        self._attempts.append(dict(at=datetime.now(timezone.utc).isoformat(), result=result,
-                                   stage=stage, native_status=status))
+        attempt = dict(at=datetime.now(timezone.utc).isoformat(), result=result, stage=stage, native_status=status)
+        observations = getattr(self.session, 'observations', None)
+        if observations is None:
+            self._attempts.append(attempt)
+        else:
+            observations.record_attempt(attempt)
         self._publish_observation()
 
     def _read_failure(self, admission):

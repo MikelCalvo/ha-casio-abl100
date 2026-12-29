@@ -2,6 +2,17 @@
 
 A passing test, a deployed revision and a physical reading are different results. Tests from this repository use synthetic watch and proxy traffic. The observations below identify the revision tested; they do not certify the currently published tree on hardware.
 
+## HomeOS pilot — 2026-12-29
+
+On `28f6a5b`, Home Assistant recorded an unattended step read through the ESPHome
+proxy at 06:30 local time with the watch nearby and phone Bluetooth off. It
+published fresh steps and recorded a normal close. The 12:30 read also completed.
+A separate 00:49 read triggered by CNCT is not part of the unattended result.
+This verifies those samples, not all four daily opportunities or clock correction.
+
+The persistent attempt history is covered by synthetic tests with real Home
+Assistant and a private Store on disk.
+
 ## Observed single-cycle read
 
 A local build (`c015fe1`) made an unattended read on **2026-12-02** around 00:30 local time with the retained reader enabled. Home Assistant published a fresh, newly dated step total and seven dated history slots. The session ended `completed` and native cleanup succeeded. The observer used to record the result issued no watch commands. This was the retained reader, not passive capture or the `auto_read_all` mode.
@@ -365,7 +376,7 @@ Those tests used no physical watch. In a separate local trial, SET11 received an
 
 ## What remains unverified
 
-- Automatic reads have worked on an earlier local build. They have not been qualified across the full daily schedule, different proxies or typical unattended use. A received advertisement, a usable link, new step data and clock correction are distinct results.
+- Automatic reads have worked on the HomeOS pilot. They have not been qualified across the full daily schedule or different proxies. A received advertisement, a usable link, new step data and clock correction are distinct results.
 - The disabled alarm-5 time change and restoration were confirmed in the October pilot. Enable/SIG toggles, settings recovery on real hardware and general write reliability are not established. The watch showed `ERR` in some successful data trials; the cause remains unknown.
 - The primary running clock can be set explicitly on supported paths, but there is no validated readback of either running clock. Zone/DST settings, a transport acknowledgement and a stored clock operation result do not establish clock accuracy. Secondary display, physical 12/24-hour display changes and scheduled time correction are not verified.
 - The seven-day history has not been compared slot by slot against a separate watch reading. Keep unknown values distinct from known zero and use the stored observation dates, not the time when HA restored them.

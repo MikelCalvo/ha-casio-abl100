@@ -1,7 +1,7 @@
 """Private semantic last-good observations; no device or session authority."""
 import asyncio
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import logging
 import re
@@ -22,6 +22,30 @@ _DESTINATIONS = {
     'auto_time': ('auto_time_snapshot', 'auto_time_last_sync', 'auto_time_fresh'),
     'timer': ('timer_snapshot', 'timer_last_sync', 'timer_fresh'),
 }
+
+
+ATTEMPT_HISTORY_MAX = 8
+_ATTEMPT_RESULTS = ('success', 'partial', 'failed', 'cancelled')
+_ATTEMPT_STAGES = ('admission', 'selection', 'wait', 'connect', 'services', 'metadata',
+                   'link', 'read', 'cleanup', 'unknown', *_DESTINATIONS)
+
+
+def _decode_attempt(row):
+    if type(row) is not dict or set(row) != {'at', 'result', 'stage', 'native_status'}:
+        return None
+    at, result, stage, status = (row[k] for k in ('at', 'result', 'stage', 'native_status'))
+    if (type(at) is not str or len(at) > 40 or type(result) is not str or result not in _ATTEMPT_RESULTS
+            or (stage is not None and (type(stage) is not str or stage not in _ATTEMPT_STAGES))
+            or (status is not None and (type(status) is not int or not -(2**31) <= status < 2**31))):
+        return None
+    try:
+        stamp = datetime.fromisoformat(at)
+        if stamp.tzinfo is None:
+            return None
+        at = stamp.astimezone(timezone.utc).isoformat()
+    except (ValueError, OverflowError):
+        return None
+    return dict(at=at, result=result, stage=stage, native_status=status)
 
 
 @dataclass(frozen=True)
@@ -334,6 +358,29 @@ class EntryObservations:
             if self.step_archive:
                 self._groups['step_archive'] = encode_step_history(self.step_archive)
                 self.archive_restored = True
+            attempts = payload['groups'].get('automatic_attempts')
+            if type(attempts) is list:
+                rows = [row for item in attempts[-ATTEMPT_HISTORY_MAX:]
+                        if (row := _decode_attempt(item)) is not None]
+                if rows:
+                    self._groups['automatic_attempts'] = rows
+
+    def attempt_history(self):
+        return [dict(row) for row in self._groups.get('automatic_attempts', ())]
+
+    def record_attempt(self, attempt):
+        if self._closed or self._removed or (row := _decode_attempt(attempt)) is None:
+            return
+        rows = [*self._groups.get('automatic_attempts', ()), row][-ATTEMPT_HISTORY_MAX:]
+        # Even with a read-only or broken Store, new results remain visible.
+        self._groups = {**self._groups, 'automatic_attempts': rows}
+        self._offer()
+
+    def _offer(self):
+        if self._writable:
+            # Replace snapshots rather than mutating an offered payload.
+            self._pending = {'schema': 1, 'binding': self._binding, 'groups': self._groups}
+            self._start_writer()
 
     def capture(self, group, value, observed_at):
         if self._closed or self._removed or not self._writable:
@@ -347,10 +394,7 @@ class EntryObservations:
                 self.step_archive = archive
                 self.archive_restored = False
             self._groups = groups
-            # A writer owns this immutable-by-convention snapshot. Subsequent
-            # captures replace dictionaries; they never mutate offered payloads.
-            self._pending = {'schema': 1, 'binding': self._binding, 'groups': self._groups}
-            self._start_writer()
+            self._offer()
         except (Exception, asyncio.CancelledError):
             _LOGGER.warning('Observation capture failed')
 

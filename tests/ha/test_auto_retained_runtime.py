@@ -135,7 +135,8 @@ async def test_automatic_cycle_never_repeats_start_after_30_seconds(producer, mo
     state = p.hass.states.get('sensor.casio_abl_100we_steps_today')
     assert state.state == '1485' and state.attributes['fresh'] is True
     assert p.session.observations.step_archive
-    assert p.session.observations._groups.keys() == {*GROUPS, 'step_archive'}
+    assert p.session.observations._groups.keys() == {*GROUPS, 'step_archive', 'automatic_attempts'}
+    assert [row['result'] for row in p.session.observations.attempt_history()] == ['success']
 
 
 @pytest.mark.parametrize('cleanup_failed', [False, True])

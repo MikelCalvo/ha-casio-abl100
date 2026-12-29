@@ -100,10 +100,16 @@ Where supported, the three shortcuts open the stock time zone and 12/24-hour con
 The header distinguishes active listening, passive capture, an unavailable
 proxy and disabled automation. Listening means an observer is registered, not
 that the watch is in range or connected. The last automatic attempt shows its
-time and outcome; a manual read or a passive advertisement never replaces it.
-The integration's diagnostics show up to eight completed automatic attempts
-from the current session, including failures. This list resets on reload or
-restart. For an existing dashboard, regenerate the YAML and update it manually.
+time and outcome. It records reads started by the listener, even if CNCT
+triggered the advertisement; a read started from a Home Assistant button does
+not replace it. **Last successful step read** shows when steps last came in,
+manually or automatically, even if the latest attempt failed.
+
+Diagnostics show up to eight finished attempts, including failures. Home
+Assistant keeps them locally for each watch across reloads and restarts, even
+when listening is disabled. The update does not backfill earlier attempts.
+Passive capture does not count as an attempt. For an existing dashboard,
+regenerate the YAML and update it manually.
 
 The native device page keeps **Listen for watch**, on-demand readings and technical details. Listening collects data in Home Assistant; it is not the watch’s time adjustment. In the single-cycle integration, each admitted automatic link reads once and closes. See [the dashboard guide](public-dashboard.md#english) for the controls at a glance.
 

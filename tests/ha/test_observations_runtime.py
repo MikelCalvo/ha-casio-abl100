@@ -352,7 +352,7 @@ async def test_fresh_ha_after_stop_loads_private_disk_observations(real_observat
     from homeassistant.config_entries import ConfigEntryState
     from pytest_homeassistant_custom_component.common import async_test_home_assistant, MockConfigEntry
     from tests.ha.test_native_alarm_runtime import WireAPI, SOURCE
-    from tests.ha.test_unified_sync_runtime import SyncWire
+    from tests.ha.test_auto_unified_admission_runtime import ProducerWire
     from aioesphomeapi import APIVersion, BluetoothProxyFeature, DeviceInfo
     from bleak_esphome.backend.device import ESPHomeBluetoothDevice
     from custom_components.casio_abl100.observations import storage_key
@@ -361,7 +361,7 @@ async def test_fresh_ha_after_stop_loads_private_disk_observations(real_observat
     async def boot():
         async with async_test_home_assistant(event_loop=None, load_registries=True, config_dir=str(tmp_path), initial_state=CoreState.running) as hass:
             hass.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
-            wire = SyncWire(); api = WireAPI('synthetic.invalid', 6053, None); api.wire = wire
+            wire = ProducerWire(); api = WireAPI('synthetic.invalid', 6053, None); api.wire = wire
             proxy = ESPHomeBluetoothDevice('synthetic', SOURCE, ble_connections_free=1, ble_connections_limit=1, available=True)
             runtime = SimpleNamespace(client=api, available=True, bluetooth_device=proxy,
                 device_info=DeviceInfo(bluetooth_mac_address=SOURCE, bluetooth_proxy_feature_flags=int(BluetoothProxyFeature.REMOTE_CACHING | BluetoothProxyFeature.ACTIVE_CONNECTIONS | BluetoothProxyFeature.RAW_ADVERTISEMENTS)),
@@ -388,7 +388,26 @@ async def test_fresh_ha_after_stop_loads_private_disk_observations(real_observat
                     await watch.runtime_data.shutdown()
                     esp._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
     async with boot() as first:
+        from custom_components.casio_abl100.diagnostics import async_get_config_entry_diagnostics
+        from tests.ha.test_auto_unified_runtime import select_mode
+        from tests.ha.test_auto_retained_runtime import clock, first_connect_replies
+        from tests.ha.test_native_alarm_runtime import spin_until
+        from bluetooth_data_tools import monotonic_time_coarse
+
         await read(first)
+        # Use the real automatic dispatch for a failed attempt with no new steps.
+        first.esp = next(e for e in first.hass.config_entries.async_entries('esphome'))
+        # The standalone boot fixture has no global Bluetooth scanner; the proxy
+        # runtime and addressed RAW signal still exercise the actual reader.
+        first.wire.calls.clear()
+        reader = await select_mode(first, 'all')
+        first_connect_replies(first, (133,))
+        with clock(max(monotonic_time_coarse(), (reader._last_seen or 0) + 31)):
+            first.wire.raw()
+            await spin_until(lambda: reader._task is None)
+        await first.hass.async_block_till_done()
+        receipts = (await async_get_config_entry_diagnostics(first.hass, first.watch))['automatic_attempts']
+        assert len(receipts) == 1 and receipts[0]['native_status'] == 133
         before = observations(first.session)
         # New commit is deliberately offered during STOP, forcing the actual
         # Store stopping branch to defer its disk write to FINAL_WRITE.
@@ -421,7 +440,8 @@ async def test_fresh_ha_after_stop_loads_private_disk_observations(real_observat
     assert path.stat().st_mode & 0o777 == 0o600
     text = path.read_text(); envelope = json.loads(text)
     assert ADDRESS not in text and 'Synthetic' not in text and 'primary_dst_flags' not in text and 'power_saving' not in text
-    assert set(envelope['data']['groups']) == set(GROUPS) | {'step_archive'}
+    assert set(envelope['data']['groups']) == set(GROUPS) | {'step_archive', 'automatic_attempts'}
+    assert envelope['data']['groups']['automatic_attempts'] == receipts
     assert len(envelope['data']['groups']['step_archive']) == 8
     assert [datetime.fromisoformat(envelope['data']['groups'][g]['observed_at']) for g in GROUPS] == [t for _v, t, _f in before]
     async with boot() as second:
@@ -431,6 +451,7 @@ async def test_fresh_ha_after_stop_loads_private_disk_observations(real_observat
         assert [t for _v, t, _f in after] == [t for _v, t, _f in before]
         assert all(f is False for _v, _t, f in after)
         assert not second.wire.calls and second.session.auto_reader is None
+        assert (await async_get_config_entry_diagnostics(second.hass, second.watch))['automatic_attempts'] == receipts
         assert second.hass.states.get('sensor.casio_abl_100we_steps_today').state == '1485'
         await second.hass.async_stop(force=True)
 

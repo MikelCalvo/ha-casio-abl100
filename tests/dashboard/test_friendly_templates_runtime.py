@@ -108,6 +108,27 @@ async def test_friendly_heading_renders_read_only_states_and_uncertainty(hass):
     assert "{{" not in str(template.async_render())
 
 
+@pytest.mark.parametrize('language, label', [('es', 'Última lectura correcta de pasos'),
+                                             ('en', 'Last successful step read')])
+async def test_daily_panel_names_the_step_timestamp_separately_from_attempt(hass, language, label):
+    rows = modern_registry()
+    view = generator().build_dashboard(rows, ENTRY, language)['views'][0]
+    sync = by_key(rows, 'last_sync')['entity_id']
+    row = next(r for card in walk(view) if card.get('type') == 'entities'
+               for r in card['entities'] if isinstance(r, dict) and r.get('entity') == sync)
+    assert row['name'] == label
+    link = by_key(rows, 'interactive_connected')['entity_id']
+    heading = markdown_with(view, '# Casio')
+    hass.states.async_set(link, 'unknown', {
+        'automatic_status': 'disabled',
+        'last_automatic_attempt': {'at': '2026-10-18T12:15:00+00:00', 'result': 'failed'},
+    })
+    rendered = Template(heading, hass).async_render()
+    assert ('Último intento automático: Fallido' if language == 'es' else
+            'Last automatic attempt: Failed') in rendered
+    assert label not in rendered
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 async def test_old_switch_does_not_prove_listening_and_connected_text_keeps_last_result(hass, language):
     rows = modern_registry()

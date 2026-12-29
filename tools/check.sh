@@ -19,4 +19,5 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$python" -B -m pytest -p pytest_asyncio.plugin
   tests/ha/test_alarm_write_safety_runtime.py tests/ha/test_first_native_fault_runtime.py \
   tests/ha/test_initial_connect_fault_runtime.py tests/ha/test_unified_link_lifetime_runtime.py \
   tests/ha/test_retained_handoff_runtime.py tests/ha/test_spec_diagnostic_boundary.py \
-  tests/ha/test_usability_composition_runtime.py tests/ha/test_native_zone_acceptance_runtime.py
+  tests/ha/test_usability_composition_runtime.py tests/ha/test_native_zone_acceptance_runtime.py \
+  tests/ha/test_observations_runtime.py

@@ -1,0 +1,116 @@
+{
+  "__init__.py": {
+    "baseline_sha256": "8e43879af65b5ef57d98ce49c61c10475af1c45e4a720d8b509cce12e2fa2195",
+    "candidate_sha256": "0ab6905163f85f1a8721bd2c1b5eb697725efb3ae6acc403db209c0897c9da92",
+    "hunks": [
+      [
+        198,
+        203,
+        "7793d1d7f9968c6ffcc2202dcbec310517935b66066fc86c30c4533d820a2ceb",
+        ""
+      ]
+    ]
+  },
+  "auto_read.py": {
+    "baseline_sha256": "fbdb1c721172bd334afa1fc4d973bff2f9f9923a5f1d0a14e795e1bfb6af4a59",
+    "candidate_sha256": "6b2c95db8ebe50656fed2440dad3c9aea6bb693745dc020926a35a39b01afcef",
+    "hunks": [
+      [
+        17,
+        18,
+        "f330d7f1abeee05e0112db702c075feb0429d412441fc675017bb6ba5ef10f89",
+        ""
+      ],
+      [
+        25,
+        25,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "_ATTEMPT_HISTORY_MAX = 8\n"
+      ],
+      [
+        73,
+        74,
+        "73d1b6dc2bb1522c0a24917d62d2fcfaa0bba1574477fe59136c0fb91cde6a0d",
+        "        self._attempts = deque(maxlen=_ATTEMPT_HISTORY_MAX)\n"
+      ],
+      [
+        98,
+        100,
+        "789204ce312526bf26a75f626260d8b4ed4485228c950b933750a3fc7ec8ae82",
+        "        return dict(self._attempts[-1]) if self._attempts else None\n"
+      ],
+      [
+        102,
+        105,
+        "70219f92a74f1508fcb1c3954404ed4401d4be5533c081d189d4bd0897b96b7a",
+        ""
+      ],
+      [
+        108,
+        114,
+        "bbc396048f41763f0a1e691aadecbcf75f0fc0bdbe2490ce672e2f34bf790621",
+        "        self._attempts.append(dict(at=datetime.now(timezone.utc).isoformat(), result=result,\n                                   stage=stage, native_status=status))\n"
+      ]
+    ]
+  },
+  "binary_sensor.py": {
+    "baseline_sha256": "19867baa4d7c7fade167db84d46a754dd1778a963fc7831dcdaf86c80603f98f",
+    "candidate_sha256": "9311189de28838d62bd74659818c4125380938e73ec515da46b4cbefe7055ee2",
+    "hunks": [
+      [
+        69,
+        70,
+        "5319bf1f6cc0d79d3030f423b007105a40b05aa07ab6a1f1228ea219a099d19d",
+        ""
+      ],
+      [
+        72,
+        73,
+        "5a18168ade21f09e49c700470f16a8ca9e4ba70fe199a25d9b21e5e5d2a8e60b",
+        "                         last_automatic_attempt=reader.latest_attempt if reader is not None else None)\n"
+      ]
+    ]
+  },
+  "diagnostics.py": {
+    "baseline_sha256": "9c7cc8274205683095c8b60871789903df4beea0e50e0497ef23b01191b25afa",
+    "candidate_sha256": "efc22b91c5e63f07c4b094d7ef59a46dd5a7717249d2849a6b085dbbaf679643",
+    "hunks": [
+      [
+        110,
+        111,
+        "6c20397b67815d5f40c0fb87ad599e7efca2755e044c9c9986774079fb1dc495",
+        "        'automatic_attempts': manager.auto_reader.attempt_history() if manager.auto_reader is not None else [],\n"
+      ]
+    ]
+  },
+  "observations.py": {
+    "baseline_sha256": "8717f341a2e4f5b62e112f410b61c74a5dd08f53b6e8c3f7f4875b68939e7913",
+    "candidate_sha256": "84ae9f6607460d95d420a385d563470e55d0706cce73647b71bbdc2d166efceb",
+    "hunks": [
+      [
+        3,
+        4,
+        "267f11eec0f924d0b0fd510cda34954e66391abfd2483a1bd870dfa98808f5b0",
+        "from datetime import date, datetime, timedelta\n"
+      ],
+      [
+        24,
+        48,
+        "ca7d544893f193f36e779f4422449ca9912da3a580f2136c7e373fb4ae32b63f",
+        ""
+      ],
+      [
+        360,
+        383,
+        "ae8772c23f8309e475fa1bcebb04001cfc18f27e50bc1931588a22448232d402",
+        ""
+      ],
+      [
+        396,
+        397,
+        "f39cff348e41bae88f0527a550b22a7b02b573e2c2debd80b9243bbf762e8d15",
+        "            # A writer owns this immutable-by-convention snapshot. Subsequent\n            # captures replace dictionaries; they never mutate offered payloads.\n            self._pending = {'schema': 1, 'binding': self._binding, 'groups': self._groups}\n            self._start_writer()\n"
+      ]
+    ]
+  }
+}

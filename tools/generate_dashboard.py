@@ -355,7 +355,7 @@ def build_dashboard(registry, entry_id, language="es"):
             },
             {
                 "entity": entities["last_sync"],
-                "name": text("Última actualización", "Last update"),
+                "name": text("Última lectura correcta de pasos", "Last successful step read"),
             },
         ],
     }

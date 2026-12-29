@@ -67,9 +67,10 @@ class InteractiveConnectionSensor(HourlySignalSensor):
     @property
     def extra_state_attributes(self):
         reader = self.session.auto_reader
+        history = self.session.automatic_attempts()
         automatic = dict(automatic_mode=reader.mode if reader is not None else 'off',
                          automatic_status=reader.observation_status if reader is not None else 'disabled',
-                         last_automatic_attempt=reader.latest_attempt if reader is not None else None)
+                         last_automatic_attempt=history[-1] if history else None)
         controller = self.session.interactive_session
         if controller is None:
             from .native_sync import GROUPS
