@@ -222,8 +222,11 @@ async def test_retry_lease_state_is_republished_without_wire_activity(producer, 
 @pytest.mark.parametrize('maintain', [False, True], ids=['no-tick', 'ha-tick'])
 async def test_quiet_expiry_uses_live_clock_and_only_raw_opens_next_burst(producer, maintain):
     p = producer
-    reader = await enable(p)
-    t = monotonic_time_coarse()
+    # Use an exactly representable origin and boundary. At an arbitrary host
+    # clock value, (t + 30) - t can round to just under 30 seconds.
+    t = 131_070.25
+    with clock(t):
+        reader = await enable(p)
     old = await failed_first_open(p, reader, t)
     with clock(t + 29.999):
         await p.hass.async_block_till_done()
